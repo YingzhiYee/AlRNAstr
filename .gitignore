@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+rna_switches.db
+*.sqlite
+*.sqlite3
+node_modules/
+dist/
+.env
+
