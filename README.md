@@ -4,6 +4,15 @@ A React website and FastAPI API for evidence-linked RNA structural-transition re
 
 The website presents each compared state, its PDB or literature source, a secondary-structure diagram, formal and extended base-pair changes on shared mapped residues, record-level evidence, citations, and the original JSON. [API_DESIGN.md](API_DESIGN.md) documents the public contract. The former Excel source is retained only at `data/legacy/structure switch.xlsx` for historical comparison.
 
+## Public candidate preview
+
+- [Website](https://alrnastr-transitions.onrender.com/)
+- [API documentation](https://alrnastr-transitions.onrender.com/docs)
+- [Example record](https://alrnastr-transitions.onrender.com/?record=TRS000001)
+- [Download summary CSV](https://alrnastr-transitions.onrender.com/api/v1/download?format=csv)
+
+This is a public preview of the provisional `audit-snapshot-2026-12-10` dataset, not the reviewed research release. The free Render instance can spin down after inactivity, so the first request may take longer.
+
 ## Local setup
 
 Backend (Python 3.12 or newer):
@@ -36,11 +45,11 @@ npm run build
 
 The renderer check feeds all 42 state-specific sequences and extended DBNs into Forna and compares its parsed pairs with the source DBNs. This catches omitted pseudoknot bracket types and chain-break shifts. The API tests check record search, metrics, raw-byte hashes, and downloads.
 
-## Deployment preparation
+## Deployment
 
 `Dockerfile` builds the read-only SQLite query database and the React site into one image. The same origin serves the site at `/`, the API at `/api/v1/`, and interactive API documentation at `/docs`. The production frontend uses relative API URLs by default, so it needs no separate API origin. `render.yaml` configures a single Render web service with a free compute plan and automatic deploys disabled. Its SQLite file is rebuilt into the image on every deployment; the service never writes research data at runtime. Free Render services can sleep after inactivity, so this plan is for preview rather than a paper's stable public endpoint. See [Render's current free-service limits](https://render.com/docs/free) before choosing a publication plan.
 
-The manual [GitHub Pages workflow](.github/workflows/pages.yml) remains available if the frontend should be served separately. It requires a repository variable named `VITE_API_BASE_URL` pointing to the published backend. `VITE_BASE_PATH` sets its path prefix. GitHub Pages cannot serve Python, so it cannot host the FastAPI endpoints itself. The site and API have **not** been deployed. Final public release also needs a reviewed dataset snapshot, a code/data license decision, and live URL checks.
+The manual [GitHub Pages workflow](.github/workflows/pages.yml) remains available if the frontend should be served separately. It requires a repository variable named `VITE_API_BASE_URL` pointing to the published backend. `VITE_BASE_PATH` sets its path prefix. GitHub Pages cannot serve Python, so it cannot host the FastAPI endpoints itself. A reviewed dataset snapshot, code/data licenses, and stable hosting remain to be decided before citing this as the final research release.
 
 ## Data interpretation
 
