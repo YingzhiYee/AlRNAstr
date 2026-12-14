@@ -2,6 +2,7 @@ FROM node:22-alpine AS frontend
 WORKDIR /site
 COPY package.json package-lock.json tsconfig.json vite.config.ts index.html ./
 COPY frontend ./frontend
+COPY public ./public
 COPY scripts ./scripts
 RUN npm ci && npm run build
 

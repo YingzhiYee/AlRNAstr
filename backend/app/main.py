@@ -39,9 +39,9 @@ app.add_middleware(
 )
 
 
-def filters(q: str | None, rna_type: str | None, trigger_type: str | None,
+def filters(q: str | None, sequence: str | None, rna_type: str | None, trigger_type: str | None,
             organism: str | None, source_type: str | None, change_class: str | None) -> dict[str, str | None]:
-    return dict(q=q, rna_type=rna_type, trigger_type=trigger_type,
+    return dict(q=q, sequence=sequence, rna_type=rna_type, trigger_type=trigger_type,
                 organism=organism, source_type=source_type, change_class=change_class)
 
 
@@ -61,6 +61,7 @@ def get_stats() -> dict:
 @app.get("/api/v1/records", response_model=PaginatedRecords)
 def get_records(
     q: str | None = None,
+    sequence: str | None = None,
     rna_type: str | None = None,
     trigger_type: str | None = None,
     organism: str | None = None,
@@ -68,9 +69,11 @@ def get_records(
     change_class: str | None = Query(default=None, pattern="^(formal|extended|none)$"),
     limit: int = Query(default=25, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    sort: str = Query(default="record_id", pattern="^(record_id|rna_name|rna_type|organism|trigger_type|formal_delta|extended_delta|sequence_length)$"),
+    order: str = Query(default="asc", pattern="^(asc|desc)$"),
 ) -> dict:
     with store.connection() as con:
-        items, total = store.list_records(con, filters(q, rna_type, trigger_type, organism, source_type, change_class), limit, offset)
+        items, total = store.list_records(con, filters(q, sequence, rna_type, trigger_type, organism, source_type, change_class), limit, offset, sort, order)
     return {"items": items, "total": total, "limit": limit, "offset": offset}
 
 
@@ -105,15 +108,18 @@ def get_record(record_id: str) -> dict:
 def download(
     format: str = Query(default="csv", pattern="^(csv|json)$"),
     q: str | None = None,
+    sequence: str | None = None,
     rna_type: str | None = None,
     trigger_type: str | None = None,
     organism: str | None = None,
     source_type: str | None = None,
     change_class: str | None = Query(default=None, pattern="^(formal|extended|none)$"),
+    sort: str = Query(default="record_id", pattern="^(record_id|rna_name|rna_type|organism|trigger_type|formal_delta|extended_delta|sequence_length)$"),
+    order: str = Query(default="asc", pattern="^(asc|desc)$"),
 ) -> Response:
     with store.connection() as con:
         meta = store.snapshot(con)
-        items, _ = store.list_records(con, filters(q, rna_type, trigger_type, organism, source_type, change_class), limit=None)
+        items, _ = store.list_records(con, filters(q, sequence, rna_type, trigger_type, organism, source_type, change_class), limit=None, sort=sort, order=order)
         if format == "json":
             records = [json.loads(store.raw_record(con, item["record_id"])[0]) for item in items]
             content = json.dumps({"snapshot_id": meta["snapshot_id"], "status": meta["status"], "records": records}, ensure_ascii=False).encode("utf-8")
@@ -127,6 +133,29 @@ def download(
         writer.writerow({key: ";".join(item[key]) if isinstance(item.get(key), list) else item.get(key) for key in columns})
     return Response(output.getvalue().encode("utf-8-sig"), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="rna_transitions_candidate.csv"'})
+
+
+@app.get("/api/v1/publications")
+def get_publications(q: str = "") -> dict:
+    with store.connection() as con:
+        meta = store.snapshot(con)
+        items = store.publications(con, q)
+    return {"snapshot_id": meta["snapshot_id"], "status": meta["status"], "total": len(items), "items": items}
+
+
+@app.get("/api/v1/stats/download")
+def download_stats() -> Response:
+    with store.connection() as con:
+        payload = store.stats(con)
+    return Response(json.dumps(payload, ensure_ascii=False).encode("utf-8"), media_type="application/json",
+                    headers={"Content-Disposition": 'attachment; filename="rna_transitions_candidate_statistics.json"'})
+
+
+@app.get("/api/v1/schema")
+def download_schema() -> Response:
+    path = ROOT / "data_release" / "snapshot" / "schema.v0.5.0.json"
+    return Response(path.read_bytes(), media_type="application/schema+json",
+                    headers={"Content-Disposition": 'attachment; filename="schema.v0.5.0.json"'})
 
 
 # The production container includes the built React site. Local development can

@@ -31,10 +31,13 @@ def mapped_positions(state: dict) -> set[tuple[str, int]]:
     return {(residue.get("chain_role"), residue["ref_pos"]) for residue in state.get("residues", []) if residue.get("ref_pos") is not None}
 
 
-def normalized_pairs(state: dict, tier: str, shared: set[tuple[str, int]]) -> set[tuple]:
+def normalized_pairs(state: dict, tier: str, shared: set[tuple[str, int]]) -> set[tuple] | None:
     annotations = [a for a in state.get("annotations", []) if a.get("role") == "adopted" and a.get("representation_level") == "pair"]
+    # An uncurated agent extraction, or a helix/region annotation, cannot
+    # supply the exact reference-position pairs required by this metric.
+    annotations = [a for a in annotations if a.get("claim_origin") != "agent_extracted" or a.get("review_status") == "curated"]
     if len(annotations) != 1:
-        raise ValueError(f"{state['state_id']}: expected one adopted pair annotation")
+        return None
     aliases = {chain["chain_id"]: chain["role"] for chain in state["chains"]}
     pairs = set()
     for pair in annotations[0].get(f"{tier}_pairs", []):
@@ -54,6 +57,8 @@ def build(database_path: Path) -> None:
         raise ValueError("Snapshot schema hash mismatch")
     if sha256((SNAPSHOT / "SUMMARY.csv").read_bytes()) != manifest["summary_sha256"]:
         raise ValueError("Snapshot summary hash mismatch")
+    if manifest.get("external_metadata_sha256") and sha256((SNAPSHOT / "external_metadata.json").read_bytes()) != manifest["external_metadata_sha256"]:
+        raise ValueError("Snapshot external metadata hash mismatch")
     with (SNAPSHOT / "SUMMARY.csv").open(encoding="utf-8-sig", newline="") as source:
         summary = {row["record_id"]: row for row in csv.DictReader(source)}
     filenames = {entry["filename"] for entry in manifest["record_files"]}
@@ -122,7 +127,7 @@ def build(database_path: Path) -> None:
                         con.execute("INSERT INTO state_ligand VALUES (?,?,?,?,?,?)", (sid, state_id, ligand["lig_id"], ligand.get("name"), ligand.get("class"), ligand.get("lig_role")))
                     display = state.get("secondary_structure")
                     if display:
-                        con.execute("INSERT INTO display_secondary_structure VALUES (?,?,?,?,?,?,?,?)", (sid, state_id, display["ss_id"], display.get("dbn") or display.get("source_text"), display.get("n_nts"), display.get("n_pairs_formal"), display.get("extraction_method"), display.get("claim_origin")))
+                        con.execute("INSERT INTO display_secondary_structure VALUES (?,?,?,?,?,?,?,?)", (sid, state_id, display["ss_id"], display.get("dbn"), display.get("n_nts"), display.get("n_pairs_formal"), display.get("extraction_method"), display.get("claim_origin")))
                     for annotation in state.get("annotations", []):
                         annotation_id = annotation["ss_id"]
                         con.execute("INSERT INTO structure_annotation VALUES (?,?,?,?,?,?,?,?,?)", (sid, state_id, annotation_id, annotation.get("role"), annotation["tool"], annotation["extraction_method"], annotation["claim_origin"], annotation["representation_level"], annotation.get("review_status")))
@@ -156,9 +161,11 @@ def build(database_path: Path) -> None:
             shared = mapped_positions(start) & mapped_positions(end)
             for tier in ("formal", "extended"):
                 a, b = normalized_pairs(start, tier, shared), normalized_pairs(end, tier, shared)
-                gained, lost = len(b - a), len(a - b)
-                con.execute("INSERT INTO record_metric VALUES (?,?,?,?,?,?,?,?,?)", (sid, record_id, METRIC_VERSION, tier, "shared_mapped_residues", len(shared), gained, lost, gained + lost))
-                if tier == "formal":
+                reason = None if a is not None and b is not None and shared else (
+                    "no_shared_mapped_residues" if not shared else "adopted_curated_pair_annotation_unavailable")
+                gained, lost = (len(b - a), len(a - b)) if reason is None else (None, None)
+                con.execute("INSERT INTO record_metric VALUES (?,?,?,?,?,?,?,?,?,?)", (sid, record_id, METRIC_VERSION, tier, "shared_mapped_residues", len(shared), gained, lost, gained + lost if reason is None else None, reason))
+                if tier == "formal" and reason is None:
                     row = summary[record_id]
                     if (gained, lost, gained + lost) != (int(row["新增配对"]), int(row["丢失配对"]), int(row["delta_bp(formal)"])):
                         raise ValueError(f"{record_id}: computed metric differs from SUMMARY.csv")
@@ -169,7 +176,7 @@ def build(database_path: Path) -> None:
         if foreign_key_errors:
             raise ValueError(f"Foreign key violations: {foreign_key_errors[:5]}")
         overview = con.execute("SELECT COUNT(*), MIN(state_count), MAX(state_count) FROM v_record_summary").fetchone()
-        if overview != (manifest["record_count"], 2, 2):
+        if overview[0] != manifest["record_count"] or overview[1] < 2:
             raise ValueError(f"Unexpected summary view result: {overview}")
         con.commit()
         counts = {table: con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in ["rna", "rna_sequence", "transition_record", "state", "transition_state", "state_chain", "state_residue", "state_ligand", "display_secondary_structure", "structure_annotation", "annotation_pair", "citation", "evidence", "provenance_revision", "structure_source", "record_metric"]}

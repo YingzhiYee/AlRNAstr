@@ -16,8 +16,8 @@ class RecordSummary(BaseModel):
     provisional: bool
     state_count: int
     sequence_length: int | None
-    formal_delta: int
-    extended_delta: int
+    formal_delta: int | None
+    extended_delta: int | None
     source_types: list[str]
     pdb_ids: list[str]
     evidence_count: int
@@ -36,6 +36,15 @@ class StatsResponse(BaseModel):
     status: str
     record_count: int
     state_count: int
+    rna_count: int
+    publication_count: int
+    metric_unavailable_count: int
+    metric_version: str
+    metric_distribution: dict[str, Any]
+    length_distribution: dict[str, Any]
+    evidence_types: dict[str, int]
+    evidence_levels: dict[str, int]
+    annotation_levels: dict[str, int]
     rna_types: dict[str, int]
     trigger_types: dict[str, int]
     source_types: dict[str, int]
@@ -57,7 +66,7 @@ class StateDisplay(BaseModel):
     construct_note: str | None
     review_status: str | None
     sequence: str
-    dbn: str
+    dbn: str | None
     n_nts: int
     chain_count: int
     chain_breaks: list[int]
@@ -71,9 +80,10 @@ class Metric(BaseModel):
     tier: str
     scope: str
     comparable_residue_count: int
-    gained: int
-    lost: int
-    delta: int
+    gained: int | None
+    lost: int | None
+    delta: int | None
+    unavailable_reason: str | None = None
 
 
 class RecordDetail(BaseModel):
@@ -85,6 +95,7 @@ class RecordDetail(BaseModel):
     raw_sha256: str
     rna: dict[str, Any]
     reference_sequence: str | None
+    seq_kind: str | None
     transition: dict[str, Any]
     states: list[StateDisplay]
     metrics: dict[str, Metric]
@@ -111,8 +122,10 @@ class Comparison(BaseModel):
     state_from: str
     state_to: str
     comparable_residue_count: int
-    gained: int
-    lost: int
-    delta: int
+    gained: int | None
+    lost: int | None
+    shared: int | None
+    delta: int | None
+    unavailable_reason: str | None
     gained_pairs: list[Pair]
     lost_pairs: list[Pair]

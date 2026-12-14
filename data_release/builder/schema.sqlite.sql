@@ -247,9 +247,10 @@ CREATE TABLE record_metric (
     tier TEXT NOT NULL CHECK (tier IN ('formal', 'extended')),
     scope TEXT NOT NULL,
     comparable_residue_count INTEGER NOT NULL,
-    gained INTEGER NOT NULL,
-    lost INTEGER NOT NULL,
-    delta INTEGER NOT NULL CHECK (delta = gained + lost),
+    gained INTEGER,
+    lost INTEGER,
+    delta INTEGER CHECK (delta = gained + lost),
+    unavailable_reason TEXT,
     PRIMARY KEY (snapshot_id, record_id, metric_version, tier),
     FOREIGN KEY (snapshot_id, record_id) REFERENCES transition_record(snapshot_id, record_id)
 );
@@ -268,7 +269,7 @@ CREATE INDEX idx_metric_delta ON record_metric(snapshot_id, tier, delta);
 CREATE VIEW v_record_summary AS
 SELECT t.snapshot_id, t.record_id, r.name AS rna_name, r.rna_type, r.organism,
        t.trigger_type, t.review_status, t.provisional,
-       COUNT(DISTINCT ts.state_id) AS state_count,
+       COUNT(DISTINCT ts.ordinal) AS state_count,
        MAX(CASE WHEN m.tier = 'formal' THEN m.delta END) AS formal_delta,
        MAX(CASE WHEN m.tier = 'extended' THEN m.delta END) AS extended_delta
 FROM transition_record AS t

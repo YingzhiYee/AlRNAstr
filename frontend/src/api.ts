@@ -15,8 +15,8 @@ export interface RecordSummary {
   provisional: boolean;
   state_count: number;
   sequence_length: number | null;
-  formal_delta: number;
-  extended_delta: number;
+  formal_delta: number | null;
+  extended_delta: number | null;
   source_types: string[];
   pdb_ids: string[];
   evidence_count: number;
@@ -28,6 +28,15 @@ export interface StatsResponse {
   status: "candidate" | "public";
   record_count: number;
   state_count: number;
+  rna_count: number;
+  publication_count: number;
+  metric_unavailable_count: number;
+  metric_version: string;
+  metric_distribution: Record<string, { valid_n: number; missing_n: number; zero_n: number; values: Record<string, number> }>;
+  length_distribution: { valid_n: number; missing_n: number; values: Record<string, number> };
+  evidence_types: Record<string, number>;
+  evidence_levels: Record<string, number>;
+  annotation_levels: Record<string, number>;
   rna_types: Record<string, number>;
   trigger_types: Record<string, number>;
   source_types: Record<string, number>;
@@ -56,7 +65,7 @@ export interface StateDisplay {
   construct_note: string | null;
   review_status: string | null;
   sequence: string;
-  dbn: string;
+  dbn: string | null;
   n_nts: number;
   chain_count: number;
   chain_breaks: number[];
@@ -70,9 +79,10 @@ export interface Metric {
   tier: "formal" | "extended";
   scope: string;
   comparable_residue_count: number;
-  gained: number;
-  lost: number;
-  delta: number;
+  gained: number | null;
+  lost: number | null;
+  delta: number | null;
+  unavailable_reason: string | null;
 }
 
 export interface Citation {
@@ -89,9 +99,12 @@ export interface Evidence {
   ev_id: string;
   ev_type: string;
   source_class: string;
+  level: string | null;
   strength: string | null;
   function_strength: string | null;
   locator: string | null;
+  figures: string[] | null;
+  page_ref: string | null;
   description: string;
   cite_id: string | null;
 }
@@ -103,8 +116,9 @@ export interface RecordDetail {
   provisional: boolean;
   review_status: string;
   raw_sha256: string;
-  rna: { rna_id: string; name: string; rna_type: string | null; organism: string | null; rfam_acc: string | null; description: string | null };
+  rna: { rna_id: string; name: string; rna_type: string | null; organism: string | null; rfam_acc: string | null; description: string | null; gene: string | null; aliases: string[] | null; construct_class: string | null };
   reference_sequence: string | null;
+  seq_kind: string | null;
   transition: { pair_type: string; trigger_type: string; trigger_detail: string | null; causal_link: string | null; mechanism_class: string | null; is_negative_control: boolean | null; direction: string | null; functional_effect: string | null };
   states: StateDisplay[];
   metrics: { formal: Metric; extended: Metric };
@@ -126,15 +140,18 @@ export interface Comparison {
   state_from: string;
   state_to: string;
   comparable_residue_count: number;
-  gained: number;
-  lost: number;
-  delta: number;
+  gained: number | null;
+  lost: number | null;
+  shared: number | null;
+  delta: number | null;
+  unavailable_reason: string | null;
   gained_pairs: Pair[];
   lost_pairs: Pair[];
 }
 
 export interface QueryFilters {
   q?: string;
+  sequence?: string;
   rna_type?: string;
   trigger_type?: string;
   organism?: string;
@@ -142,6 +159,15 @@ export interface QueryFilters {
   change_class?: string;
   limit?: number;
   offset?: number;
+  sort?: string;
+  order?: string;
+}
+
+export interface Publication {
+  id: string; doi: string | null; pmid: number | null; title: string | null;
+  journal: string | null; year: number | null; authors: string | null;
+  record_count: number; record_ids: string[]; metadata_conflict: boolean;
+  source_citations: Array<{ record_id: string; cite_id: string }>;
 }
 
 export class ApiError extends Error {
@@ -167,6 +193,7 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 export const fetchStats = () => getJson<StatsResponse>("/api/v1/stats");
+export const fetchPublications = (q = "") => getJson<{ total: number; items: Publication[] }>(`/api/v1/publications${queryString({ q })}`);
 export const fetchRecords = (params: QueryFilters = {}) =>
   getJson<PaginatedRecords>(`/api/v1/records${queryString(params as Record<string, string | number | undefined>)}`);
 export const fetchRecord = (id: string) => getJson<RecordDetail>(`/api/v1/records/${encodeURIComponent(id)}`);
