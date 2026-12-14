@@ -4,7 +4,7 @@ import "./forna.css";
 interface Props {
   label: string;
   sequence: string;
-  dotBracket: string;
+  dotBracket: string | null;
   nNts: number;
   source: string;
 }
@@ -45,6 +45,10 @@ export function SecondaryStructureViewer({ label, sequence, dotBracket, nNts, so
     element.replaceChildren();
     setReady(false);
     setError(null);
+    if (!dotBracket) {
+      setError("No validated dot-bracket structure is supplied for this state");
+      return;
+    }
     if (sequence.replaceAll("&", "").length !== nNts || dotBracket.replaceAll("&", "").length !== nNts) {
       setError("State sequence and structure lengths differ; the diagram was withheld.");
       return;
@@ -56,7 +60,7 @@ export function SecondaryStructureViewer({ label, sequence, dotBracket, nNts, so
         const plot = new library.FornaContainer(`#${id}`, {
           applyForce: false,
           allowPanningAndZooming: true,
-          initialSize: [Math.max(280, element.clientWidth), Math.max(300, element.clientHeight)],
+          resizeSvgOnResize: true,
         });
         plot.addRNA(dotBracket, { sequence, name: label });
         plot.setSize();
@@ -80,13 +84,13 @@ export function SecondaryStructureViewer({ label, sequence, dotBracket, nNts, so
         <div><strong>{label}</strong><span>{nNts} nt · {source}</span></div>
         <span className="subtle">Drag to pan · scroll to zoom</span>
       </div>
-      <div id={id} ref={host} className={`forna-canvas${nNts > 250 ? " long" : ""}`} role="img" aria-label={`${label} RNA secondary structure`} />
+      <div id={id} ref={host} className={`forna-canvas${nNts > 250 ? " long" : ""}`} role={dotBracket ? "img" : undefined} aria-label={dotBracket ? `${label} RNA secondary structure` : undefined} />
       {!ready && !error && <p className="structure-status">Drawing secondary structure…</p>}
       {error && <p className="structure-status error">Diagram unavailable: {error}. The original DBN remains below.</p>}
       <details className="dbn-details">
         <summary>View state sequence and dot-bracket notation</summary>
         <strong>Sequence</strong><code>{sequence}</code>
-        <strong>DBN</strong><code>{dotBracket}</code>
+        <strong>DBN</strong><code>{dotBracket || "Not available"}</code>
       </details>
     </div>
   );

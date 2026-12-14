@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import io
+import json
 from pathlib import Path
 
 
@@ -51,6 +52,13 @@ def test_raw_bytes_match_snapshot_and_digest(client):
     source = (ROOT / "data_release/snapshot/records/TRS000001.json").read_bytes()
     assert response.content == source
     assert response.headers["x-content-sha256"] == hashlib.sha256(source).hexdigest()
+    manifest = json.loads((ROOT / "data_release/snapshot/manifest.json").read_bytes())
+    for entry in manifest["record_files"]:
+        record_id = Path(entry["filename"]).stem
+        raw = (ROOT / "data_release/snapshot/records" / entry["filename"]).read_bytes()
+        reply = client.get(f"/api/v1/records/{record_id}/raw")
+        assert reply.content == raw
+        assert reply.headers["x-content-sha256"] == entry["sha256"] == hashlib.sha256(raw).hexdigest()
 
 
 def test_download_and_invalid_requests(client):
@@ -61,3 +69,29 @@ def test_download_and_invalid_requests(client):
     assert len(json_response.json()["records"]) == 1
     assert client.get("/api/v1/records/TRS999999").status_code == 404
     assert client.get("/api/v1/records/TRS000001/compare", params={"tier": "bad"}).status_code == 422
+
+
+def test_literal_search_sequence_sort_and_complete_export(client):
+    for literal in ("%", "_", "\\"):
+        page = client.get("/api/v1/records", params={"q": literal}).json()
+        assert page["total"] < 21
+    first = client.get("/api/v1/records/TRS000001").json()["reference_sequence"]
+    page = client.get("/api/v1/records", params={"sequence": first[:6].lower(), "sort": "rna_name", "order": "desc", "limit": 2}).json()
+    assert any(item["record_id"] == "TRS000001" for item in client.get("/api/v1/records", params={"sequence": first[:6]}).json()["items"])
+    exported = client.get("/api/v1/download", params={"format": "csv", "sequence": first[:6].lower(), "sort": "rna_name", "order": "desc"})
+    rows = list(csv.DictReader(io.StringIO(exported.content.decode("utf-8-sig"))))
+    assert len(rows) == page["total"]
+    assert [row["record_id"] for row in rows[:2]] == [item["record_id"] for item in page["items"]]
+    assert client.get("/api/v1/records", params={"sort": "raw_json_blob"}).status_code == 422
+
+
+def test_publications_statistics_and_schema(client):
+    stats = client.get("/api/v1/stats").json()
+    pubs = client.get("/api/v1/publications").json()
+    assert pubs["total"] == stats["publication_count"]
+    assert any(pub["record_count"] > 1 for pub in pubs["items"])
+    assert stats["rna_count"] == 21
+    assert stats["metric_distribution"]["formal"]["valid_n"] == 21
+    assert client.get("/api/v1/stats/download").json()["snapshot_id"] == stats["snapshot_id"]
+    assert client.get("/api/v1/schema").json()["$schema"].startswith("https://json-schema.org")
+    assert client.get("/api/v1/publications", params={"q": "impossible-publication"}).json()["total"] == 0
