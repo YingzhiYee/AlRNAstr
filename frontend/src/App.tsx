@@ -257,7 +257,7 @@ function App() {
         </>}
       </main>}
 
-      <footer className="site-footer"><div><strong>RNA Structural Transitions</strong><span>{stats?.snapshot_id || "Candidate dataset"}</span></div><div><a href={`${API_BASE_URL}/docs`} target="_blank" rel="noreferrer">API documentation ↗</a><span>Data shown for review; no public release yet.</span></div></footer>
+      <footer className="site-footer"><div><strong>RNA Structural Transitions</strong><span>{stats?.snapshot_id || "Candidate dataset"}</span></div><div><a href={`${API_BASE_URL}/docs`} target="_blank" rel="noreferrer">API documentation ↗</a><span>Public candidate preview · sources pending review.</span></div></footer>
     </div>
   );
 }
