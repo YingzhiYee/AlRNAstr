@@ -1,118 +1,18 @@
-# RNA Switch Database Implementation Plan
+# Site revision status
 
-## 1. Project Structure and Dependencies
+## Implemented in the local revision
 
-Implementation:
-- Replace the Flask-only prototype with a FastAPI backend and Vite React frontend.
-- Add backend dependencies for FastAPI, SQLAlchemy, pandas/openpyxl, and test tooling.
-- Add frontend dependencies for React, Vite, TypeScript, and build tooling.
+- The 21-record candidate JSON snapshot and its supplied schema are included in the local revision with hashes. A reproducible builder validates them and creates the normalized SQLite query database.
+- The API exposes versioned record search, detail, mapped formal/extended pair comparison, exact raw JSON, statistics, and filtered CSV/JSON downloads.
+- The frontend now works with `TRS` record IDs, ordered state arrays, candidate/review labels, per-state structure sources, literature evidence, and provenance.
+- The old custom `.()`-only diagram has been replaced with Forna. A renderer check compares Forna's parsed pairs with all 42 source DBNs, including pseudoknots and multi-chain records.
+- The Dockerfile builds a single-origin site and API; `render.yaml` prepares a manual Render deployment. A manually triggered GitHub Pages workflow remains available for separate frontend hosting.
+- Ego Lite checks confirmed the homepage, browse page, short, long, multi-chain, and literature-derived diagrams. The browser-only Forna import failure was fixed by loading its classic browser bundle. Mobile layout and 390px structure rendering were checked after removing a fixed-width crop.
 
-Modified files:
-- `requirements.txt`
-- `package.json`
-- `frontend/*`
-- `backend/*`
-- `README.md`
+## Before public release
 
-Expected result:
-- Local backend and frontend have clear install/run commands.
+1. Review the candidate data issues documented in the research workspace: source citations for TRS000094/095, zero-delta classification, control marking, empty ligand entities, and the 93→21 selection log. Produce a reviewed snapshot with a new ID and release status.
+2. Decide the repository and data license. Forna and D3 notices are copied into the built site; the project's own license remains undecided.
+3. Publish the single-origin service or use the separate Pages workflow, then verify the public homepage, detail deep link, `/docs`, raw JSON, and downloads at the actual URLs. Long structures remain overviews that users zoom to inspect.
 
-Verification:
-- `python -m pip install -r requirements.txt`
-- `npm install`
-- `npm run build`
-
-## 2. Database Model and Runtime Configuration
-
-Implementation:
-- Add `rna_switch` SQLAlchemy model with all requested fields and timestamps.
-- Use `DATABASE_URL` for PostgreSQL in production.
-- Use local SQLite fallback at `sqlite:///./rna_switches.db` when `DATABASE_URL` is not set.
-
-Modified files:
-- `backend/app/config.py`
-- `backend/app/database.py`
-- `backend/app/models.py`
-
-Expected result:
-- Database tables can be created in SQLite locally and PostgreSQL when configured.
-
-Verification:
-- `python -m backend.scripts.import_excel --reset --database-url sqlite:///./rna_switches.db`
-
-## 3. Excel Import and Validation
-
-Implementation:
-- Import `data/structure switch.xlsx`.
-- Drop empty rows and rows missing core fields: `name`, `species`, `sequence`, `on_state`, `off_state`.
-- Normalize whitespace and sequence characters.
-- Map old `name` to both `switch_name` and `inducer`.
-- Leave missing metadata fields as `NULL`.
-
-Modified files:
-- `backend/app/services/importer.py`
-- `backend/scripts/import_excel.py`
-
-Expected result:
-- 28 complete records import from the current workbook.
-
-Verification:
-- `python -m backend.scripts.import_excel --reset`
-- Confirm output reports `imported=28`.
-
-## 4. Backend API
-
-Implementation:
-- Implement `/api/switches`, `/api/search`, `/api/filter`, `/api/switch/{id}`, `/api/download`, and `/api/compare/{id}`.
-- Add pagination, search, filter options, homepage stats, detail responses, and file exports.
-- Enforce strict ViennaRNA behavior for compare: missing dependency returns `503`.
-
-Modified files:
-- `backend/app/main.py`
-- `backend/app/schemas.py`
-- `backend/app/services/downloads.py`
-- `backend/app/services/vienna.py`
-
-Expected result:
-- All required API endpoints return documented JSON or downloadable files.
-
-Verification:
-- `pytest`
-- `uvicorn backend.app.main:app --reload`
-- Manual smoke requests against `http://127.0.0.1:8000/api/filter`
-
-## 5. Frontend UI
-
-Implementation:
-- Add homepage with stats and quick case cards.
-- Add search/filter list page.
-- Add detail page with RNA metadata, two structure states, dot-bracket visual blocks, compare result/error handling, and download controls.
-- Use `VITE_API_BASE_URL`, defaulting to local FastAPI.
-
-Modified files:
-- `frontend/src/*`
-
-Expected result:
-- Users can browse, search, inspect details, and download data locally.
-
-Verification:
-- `npm run build`
-- Run backend and `npm run dev`, then open the Vite local URL.
-
-## 6. Tests and Documentation
-
-Implementation:
-- Add tests for import, required endpoints, downloads, not-found handling, and strict ViennaRNA dependency behavior.
-- Update README with local setup, import, run, and validation commands.
-
-Modified files:
-- `tests/*`
-- `README.md`
-
-Expected result:
-- The app is locally reproducible from a clean checkout plus the Excel data file.
-
-Verification:
-- `pytest`
-- `npm run build`
-
+The manuscript is outside this repository and was not edited by this site revision.

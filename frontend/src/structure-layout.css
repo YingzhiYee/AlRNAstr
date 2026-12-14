@@ -1,0 +1,13 @@
+.states-grid.large-structures {
+  grid-template-columns: 1fr;
+}
+
+.forna-canvas.long {
+  height: 640px;
+}
+
+@media (max-width: 640px) {
+  .forna-canvas.long {
+    height: 500px;
+  }
+}

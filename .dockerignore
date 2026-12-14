@@ -1,0 +1,12 @@
+.git
+.github
+.venv
+node_modules
+dist
+doc
+data/legacy
+*.sqlite
+*.sqlite3
+__pycache__
+.pytest_cache
+*.pyc

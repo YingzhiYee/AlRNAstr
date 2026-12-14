@@ -1,98 +1,49 @@
-# AlRNAstr
+# RNA Structural Transitions
 
-RNA Switch Database Web Platform: a local-first FastAPI + React database for curated RNA switch records, seeded from `data/structure switch.xlsx`.
+A React website and FastAPI API for evidence-linked RNA structural-transition records. The current dataset is a **21-record candidate snapshot** with 42 structure states. It remains provisional pending source review; the interface labels it accordingly.
 
-## What Is Included
+The website presents each compared state, its PDB or literature source, a secondary-structure diagram, formal and extended base-pair changes on shared mapped residues, record-level evidence, citations, and the original JSON. [API_DESIGN.md](API_DESIGN.md) documents the public contract. The former Excel source is retained only at `data/legacy/structure switch.xlsx` for historical comparison.
 
-- FastAPI backend with SQLite fallback and PostgreSQL support through `DATABASE_URL`.
-- Excel importer for the current `structure switch.xlsx` source.
-- Search, filter, detail, compare, and download APIs.
-- React/Vite frontend for homepage stats, quick cases, browsing, detail views, and downloads.
-- Strict ViennaRNA behavior for structure distance: `/api/compare/{id}` returns `503` until the `RNA` Python package is installed.
+## Local setup
 
-## Backend Setup
-
-Create a local virtual environment:
+Backend (Python 3.12 or newer):
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -r requirements.txt
-```
-
-If local certificate configuration blocks PyPI, use your normal Python certificate fix. As a temporary local workaround:
-
-```bash
-.venv/bin/python -m pip install --trusted-host pypi.org --trusted-host files.pythonhosted.org -r requirements.txt
-```
-
-Import the workbook into the default local SQLite database:
-
-```bash
-.venv/bin/python -m backend.scripts.import_excel --reset
-```
-
-Run the API:
-
-```bash
+.venv/bin/python data_release/builder/build_db.py
 .venv/bin/uvicorn backend.app.main:app --reload
 ```
 
-Open API docs at `http://127.0.0.1:8000/docs`.
+Open `http://127.0.0.1:8000/docs` for the interactive API documentation. The builder reads the checked-in snapshot, verifies file hashes and schema, and writes `data_release/builder/candidate_dataset.sqlite`. The database is generated and ignored by Git. To rebuild into a different path, pass `--db /path/to/new.sqlite` and set `DATASET_DB_PATH` to that path for the API.
 
-## PostgreSQL
-
-For production or server-backed local testing, set `DATABASE_URL` before running the importer/API:
+Frontend (Node.js 22 or newer):
 
 ```bash
-export DATABASE_URL="postgresql+psycopg://user:password@localhost:5432/rna_switches"
-.venv/bin/python -m backend.scripts.import_excel --reset
-.venv/bin/uvicorn backend.app.main:app --reload
-```
-
-Install a PostgreSQL driver such as `psycopg` if your deployment uses PostgreSQL.
-
-## Frontend Setup
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Run the frontend:
-
-```bash
+npm ci
 npm run dev
 ```
 
-The frontend defaults to `http://127.0.0.1:8000`. Override the API base URL if needed:
+Open `http://127.0.0.1:5173`. The default API origin is `http://127.0.0.1:8000`; set `VITE_API_BASE_URL` before `npm run dev` or `npm run build` to use another backend.
+
+## Verification
 
 ```bash
-VITE_API_BASE_URL=http://127.0.0.1:8000 npm run dev
-```
-
-## Validation
-
-Backend tests:
-
-```bash
-.venv/bin/pytest
-```
-
-Frontend production build:
-
-```bash
+.venv/bin/pytest -q
+npm run test:render
 npm run build
 ```
 
-Expected current import result:
+The renderer check feeds all 42 state-specific sequences and extended DBNs into Forna and compares its parsed pairs with the source DBNs. This catches omitted pseudoknot bracket types and chain-break shifts. The API tests check record search, metrics, raw-byte hashes, and downloads.
 
-- `imported=28`
-- `skipped=2`
+## Deployment preparation
 
-The skipped rows are incomplete rows in the old workbook.
+`Dockerfile` builds the read-only SQLite query database and the React site into one image. The same origin serves the site at `/`, the API at `/api/v1/`, and interactive API documentation at `/docs`. The production frontend uses relative API URLs by default, so it needs no separate API origin. `render.yaml` configures a single Render web service with a free compute plan and automatic deploys disabled. Its SQLite file is rebuilt into the image on every deployment; the service never writes research data at runtime. Free Render services can sleep after inactivity, so this plan is for preview rather than a paper's stable public endpoint. See [Render's current free-service limits](https://render.com/docs/free) before choosing a publication plan.
 
-## API Documentation
+The manual [GitHub Pages workflow](.github/workflows/pages.yml) remains available if the frontend should be served separately. It requires a repository variable named `VITE_API_BASE_URL` pointing to the published backend. `VITE_BASE_PATH` sets its path prefix. GitHub Pages cannot serve Python, so it cannot host the FastAPI endpoints itself. The site and API have **not** been deployed. Final public release also needs a reviewed dataset snapshot, a code/data license decision, and live URL checks.
 
-See `API_DESIGN.md` for request/response details and `IMPLEMENTATION_PLAN.md` for the implementation checklist.
+## Data interpretation
+
+The diagram uses each state's own `residues[].parent_base` sequence and display DBN. The pair-change metrics come from the adopted pair annotations after restricting both states to shared mapped residues. Display DBN pair counts and adopted annotation counts are not assumed to match. The candidate citation list supports the record as a whole; state-specific paper attribution will be added only after curation.
+
+The earlier Excel importer and ViennaRNA DBN-distance endpoint were removed from the active API because the new records require mapped pair comparison, including pseudoknots and differing constructs. Raw records and hashes remain available through the API.

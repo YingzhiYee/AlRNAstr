@@ -1,0 +1,1921 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rna-db.example/schema/transition-record-0.5.0.json",
+  "title": "RNA 二级结构变化-功能关联记录 · Transition Record v0.5.0",
+  "description": "v0.5.0 相对 v0.4.0 的全部变更（均为增量，旧记录无需改写）：\n  P0-1 补齐三处「数据/库里有、Schema 不认」的字段：\n    - states[].secondary_structure（42 个对象，库表 secondary_structure 已存在）\n    - states[].residues[].is_polymer（TRS000094/095，库列 state_residue.is_polymer 已存在）\n    - 顶层 structure_sources / structure_sources_note（revision 目录 92 条）\n    并修正 chains[].role 的语义重载（copyN 与 functional role 共用一列）\n  P0-2 states 放开 minItems:2 且不设上限，支持三态与多态\n  A-4  sequence.seq_kind 增加 construct（实验构建体序列）\nv0.4.0 记录在 v0.5.0 下仍然全部合法（只放宽，未收紧）。",
+  "type": "object",
+  "required": [
+    "record_id",
+    "schema_version",
+    "provisional",
+    "rna",
+    "states",
+    "transition",
+    "evidence",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "pattern": "^TRS[0-9]{6}$"
+    },
+    "schema_version": {
+      "type": "string",
+      "enum": [
+        "0.4.0",
+        "0.5.0"
+      ],
+      "description": "记录自身的 Schema 版本。本 Schema 同时接受 0.4.0（存量）与 0.5.0（新产）。0.1.0 / 0.3.0 属历史版本，由各自版本的 Schema 校验。导入器按此值写入 transition.schema_version，不按目标库 DDL 版本改写。"
+    },
+    "provisional": {
+      "type": "boolean"
+    },
+    "release": {
+      "$ref": "#/$defs/release"
+    },
+    "rna": {
+      "$ref": "#/$defs/rna"
+    },
+    "states": {
+      "type": "array",
+      "minItems": 2,
+      "description": "实验状态序列，**顺序即转变顺序**：states[0] 是比较起点，states[-1] 是终点，中间元素是中间态（如 U→I→F 的 I）。\n两态记录仍是 2 个元素，语义与 v0.4.0 完全一致。\n落库时 transitions 的 state_a = states[0]、state_b = states[-1]，完整成员关系落在 transition_state 表（见 DDL）。\nΔbp / Δext 的口径定义为**起点到终点**（states[0] → states[-1]），两态时这与旧口径逐字相同；三态时中间态不参与 Δbp，但保留在库里可查。",
+      "items": {
+        "$ref": "#/$defs/state"
+      }
+    },
+    "transition": {
+      "$ref": "#/$defs/transition"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/provenance"
+      }
+    },
+    "structure_sources": {
+      "type": "array",
+      "description": "派生数据依赖的文件快照清单。可选；仅在 revision 目录出现。",
+      "items": {
+        "$ref": "#/$defs/structure_source"
+      }
+    },
+    "structure_sources_note": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "对 structure_sources 的补充说明（实测 3 条有）。"
+    }
+  },
+  "$defs": {
+    "release": {
+      "type": "object",
+      "required": [
+        "release_id"
+      ],
+      "properties": {
+        "release_id": {
+          "type": "string",
+          "pattern": "^REL[0-9]{3}$"
+        },
+        "schema_version": {
+          "type": "string"
+        },
+        "released_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "doi": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "rna": {
+      "type": "object",
+      "required": [
+        "rna_id",
+        "name"
+      ],
+      "properties": {
+        "rna_id": {
+          "type": "string",
+          "pattern": "^RNA[0-9]{6}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "rna_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "system_class": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rfam_acc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "organism": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "taxid": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "gene": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "construct_class": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "构建体类型：full_length / minimal / fragment_23_45 / mutant_A12G / unknown"
+        },
+        "identity_scope": {
+          "enum": [
+            "gene",
+            "family",
+            "construct",
+            "unknown"
+          ],
+          "description": "身份判定层级。gene 需 taxid+gene+construct_class；family 需 taxid+rfam_acc+construct_class"
+        },
+        "merged_into": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "xrefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/xref"
+          }
+        },
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        }
+      },
+      "additionalProperties": false
+    },
+    "xref": {
+      "type": "object",
+      "required": [
+        "db",
+        "accession"
+      ],
+      "properties": {
+        "db": {
+          "type": "string"
+        },
+        "accession": {
+          "type": "string"
+        },
+        "entity_kind": {
+          "enum": [
+            "rna",
+            "state",
+            "transition",
+            "ligand",
+            "sequence"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "sequence": {
+      "type": "object",
+      "required": [
+        "seq_id",
+        "seq",
+        "seq_kind"
+      ],
+      "properties": {
+        "seq_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "string",
+          "pattern": "^[ACGTUIN]+$"
+        },
+        "seq_kind": {
+          "enum": [
+            "seqres",
+            "observed",
+            "reference",
+            "consensus",
+            "construct"
+          ],
+          "description": "序列类别。construct = 实验构建体序列（论文实际使用的范围，最常用）；reference = 完整天然/参考序列；observed = PDB 可观测残基；seqres = mmCIF entity_poly 的 SEQRES；consensus = 多源共识。文献预测序列与未确认候选**不得**写入 sequence（SOP_V3 §3.5）。"
+        },
+        "start_pos": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "end_pos": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "seq_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "is_reference": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "chain": {
+      "type": "object",
+      "required": [
+        "chain_id",
+        "role"
+      ],
+      "properties": {
+        "chain_id": {
+          "type": "string",
+          "description": "mmCIF auth_asym_id，原样保留"
+        },
+        "label_asym_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entity_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^(copy[0-9]+|symmetry_copy[0-9]+|substrate|ribozyme|core)$",
+          "description": "链角色。**本列有两种语义，由取值形态判别**：\n  ① 拷贝序号 copyN / symmetry_copyN —— 对称拷贝，symmetry_copy 不参与比较与注释；\n  ② 功能角色 substrate / ribozyme / core —— 多链复合物中该链的功能身份。\n现状：全库 198 个 chain 用 ①，16 个（TRS000004/005/007/008）用 ②。\nv0.4.0 的 pattern 只允许 ①，导致 ② 的 4 条记录 32 处违规。\n待裁定：是否拆成 role（拷贝） + functional_role（功能）两列。"
+        },
+        "copy_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "拷贝序号。功能角色（substrate/ribozyme/core）时实测为 null。"
+        },
+        "seq_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "functional_role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "（预留）链的功能角色。当前数据写在 role 里，此列尚未使用；拆分方案裁定后由迁移脚本回填。"
+        }
+      },
+      "additionalProperties": false
+    },
+    "residue": {
+      "type": "object",
+      "required": [
+        "chain_id",
+        "auth_seq_id",
+        "label_comp_id",
+        "parent_base"
+      ],
+      "properties": {
+        "chain_id": {
+          "type": "string"
+        },
+        "chain_role": {
+          "type": "string"
+        },
+        "label_asym_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "auth_seq_id": {
+          "type": "integer"
+        },
+        "ins_code": {
+          "type": "string",
+          "default": ""
+        },
+        "label_comp_id": {
+          "type": "string"
+        },
+        "parent_base": {
+          "enum": [
+            "A",
+            "C",
+            "G",
+            "U",
+            "N"
+          ]
+        },
+        "is_modified": {
+          "type": "boolean"
+        },
+        "is_observed": {
+          "type": "boolean"
+        },
+        "n_models_observed": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "models_missing": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "ref_seq_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ref_pos": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "mapping_method": {
+          "enum": [
+            "exact",
+            "alignment",
+            "manual",
+            "ambiguous",
+            "none",
+            null
+          ]
+        },
+        "mapping_confidence": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "is_polymer": {
+          "type": "boolean",
+          "description": "该残基是否属于多聚物链。落库映射 state_residue.is_polymer(0/1)。缺省视作 true（导入器默认值）。"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pair": {
+      "type": "object",
+      "required": [
+        "chain_a",
+        "ref_pos_a",
+        "chain_b",
+        "ref_pos_b"
+      ],
+      "description": "(链角色, 参考位置) 表达；禁止线性序号与 auth 编号",
+      "properties": {
+        "chain_a": {
+          "type": "string"
+        },
+        "ref_pos_a": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "chain_b": {
+          "type": "string"
+        },
+        "ref_pos_b": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tier": {
+          "enum": [
+            "formal",
+            "extended"
+          ],
+          "default": "formal"
+        },
+        "lw_class": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bp_family": {
+          "enum": [
+            "WC",
+            "GU",
+            "noncanonical",
+            null
+          ]
+        },
+        "is_pseudoknot": {
+          "type": "boolean"
+        },
+        "is_cross_chain": {
+          "type": "boolean"
+        },
+        "n_hbonds": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "model_frequency": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "nt_a": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nt_b": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "element": {
+      "type": "object",
+      "required": [
+        "name",
+        "change",
+        "detail"
+      ],
+      "description": "螺旋/区域级变化，用于 representation_level=helix 或 region",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "change": {
+          "type": "string"
+        },
+        "n_pairs": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "chain_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from_pos": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "to_pos": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "grade": {
+          "enum": [
+            "S1",
+            "S2",
+            "S3",
+            null
+          ]
+        },
+        "locator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quote": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotation": {
+      "type": "object",
+      "required": [
+        "ss_id",
+        "tool",
+        "extraction_method",
+        "claim_origin",
+        "representation_level"
+      ],
+      "properties": {
+        "ss_id": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "raw",
+            "cross_check",
+            "consensus",
+            "adopted",
+            "superseded"
+          ]
+        },
+        "tool": {
+          "type": "string"
+        },
+        "tool_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tool_params": {
+          "type": "object"
+        },
+        "tool_cmd": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "extraction_method": {
+          "enum": [
+            "dssr",
+            "fr3d",
+            "barnaba",
+            "pdf_text_layer",
+            "raster_vision",
+            "manual_transcription",
+            "text_statement",
+            "legacy_rekey"
+          ]
+        },
+        "claim_origin": {
+          "enum": [
+            "author_reported",
+            "tool_derived",
+            "agent_extracted",
+            "curator_inferred",
+            "legacy_inherited"
+          ],
+          "description": "author_reported=作者明确报告；tool_derived=工具从坐标推导；agent_extracted=Agent 从图表提取；curator_inferred=策展人推断"
+        },
+        "derivation": {
+          "enum": [
+            "tool_output",
+            "legacy_rekey",
+            "manual",
+            "literature_extraction"
+          ]
+        },
+        "source_annotation_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "由旧注释派生时指向被继承的 ss_id"
+        },
+        "source_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "原始导出串留档，只供追溯，不参与计算"
+        },
+        "representation_level": {
+          "enum": [
+            "pair",
+            "helix",
+            "region"
+          ]
+        },
+        "model_scope": {
+          "enum": [
+            "single",
+            "ensemble"
+          ]
+        },
+        "model_num": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "逐模型注释必填；ensemble 共识必须为 null"
+        },
+        "n_models": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "run_group_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "同一批逐模型注释与其共识共享"
+        },
+        "derived_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "共识行引用的逐模型 ss_id 列表"
+        },
+        "consensus_threshold": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "core_threshold": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "formal_pairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pair"
+          }
+        },
+        "extended_pairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pair"
+          }
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          }
+        },
+        "input_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output_file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "review_status": {
+          "$ref": "#/$defs/review_status"
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "representation_level": {
+                "const": "pair"
+              }
+            },
+            "required": [
+              "representation_level"
+            ]
+          },
+          "then": {
+            "required": [
+              "formal_pairs"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "representation_level": {
+                "enum": [
+                  "helix",
+                  "region"
+                ]
+              }
+            },
+            "required": [
+              "representation_level"
+            ]
+          },
+          "then": {
+            "required": [
+              "elements"
+            ],
+            "not": {
+              "required": [
+                "formal_pairs"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "model_scope": {
+                "const": "ensemble"
+              }
+            },
+            "required": [
+              "model_scope"
+            ]
+          },
+          "then": {
+            "required": [
+              "n_models",
+              "consensus_threshold",
+              "derived_from"
+            ],
+            "properties": {
+              "model_num": {
+                "type": "null"
+              },
+              "n_models": {
+                "type": "integer",
+                "minimum": 2
+              },
+              "derived_from": {
+                "type": "array",
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "required": [
+              "model_num"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "claim_origin": {
+                "const": "agent_extracted"
+              }
+            },
+            "required": [
+              "claim_origin"
+            ]
+          },
+          "then": {
+            "properties": {
+              "review_status": {
+                "enum": [
+                  "draft",
+                  "auto_checked",
+                  "curated"
+                ]
+              }
+            },
+            "description": "Agent 提取的注释必须有人工签核状态；curated 之前不得进入 Δbp"
+          }
+        }
+      ]
+    },
+    "state": {
+      "type": "object",
+      "required": [
+        "state_id",
+        "source_type",
+        "structure_basis",
+        "chains"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_type": {
+                "const": "pdb"
+              }
+            },
+            "required": [
+              "source_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "pdb_id"
+            ],
+            "properties": {
+              "pdb_id": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_type": {
+                "enum": [
+                  "literature",
+                  "predicted",
+                  "model"
+                ]
+              }
+            },
+            "required": [
+              "source_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "pdb_id": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "state_id": {
+          "type": "string",
+          "pattern": "^STATE[0-9]{6}$"
+        },
+        "source_type": {
+          "enum": [
+            "pdb",
+            "literature",
+            "predicted",
+            "model"
+          ]
+        },
+        "structure_basis": {
+          "enum": [
+            "coordinates",
+            "deposited_model",
+            "literature_model",
+            "literature_diagram",
+            "inferred_probe",
+            "none"
+          ]
+        },
+        "pdb_role": {
+          "enum": [
+            "own_deposit",
+            "referenced_prior",
+            "unknown",
+            null
+          ]
+        },
+        "state_class": {
+          "enum": [
+            "ground",
+            "excited",
+            "intermediate",
+            "ensemble",
+            "unknown"
+          ]
+        },
+        "pdb_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model_num": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "n_models": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "representative_model": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "assembly_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chains": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/chain"
+          }
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolution": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "space_group": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "temperature_c": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ph": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "buffer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "construct_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "residues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/residue"
+          },
+          "description": "坐标态可省略（由 mmCIF 生成）；文献态必须给出实际使用的残基与编号"
+        },
+        "ligands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ligand"
+          }
+        },
+        "annotations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/annotation"
+          }
+        },
+        "status": {
+          "$ref": "#/$defs/review_status"
+        },
+        "secondary_structure": {
+          "$ref": "#/$defs/secondary_structure"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ligand": {
+      "type": "object",
+      "required": [
+        "lig_id"
+      ],
+      "properties": {
+        "lig_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "class": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stoichiometry": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "kd_value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "kd_unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kd_method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lig_role": {
+          "enum": [
+            "effector",
+            "substrate_analog",
+            "crystallization_additive",
+            "metal",
+            "unknown",
+            null
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "transition": {
+      "type": "object",
+      "required": [
+        "trans_id",
+        "pair_type",
+        "trigger_type",
+        "change_metric",
+        "status"
+      ],
+      "description": "输入记录禁止携带 delta_bp / delta_bp_norm / delta_ext / n_gained / n_lost / n_shared：这些由度量引擎计算后写入，避免双真值。",
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "delta_bp"
+            ]
+          },
+          {
+            "required": [
+              "delta_bp_norm"
+            ]
+          },
+          {
+            "required": [
+              "delta_ext"
+            ]
+          },
+          {
+            "required": [
+              "n_gained"
+            ]
+          },
+          {
+            "required": [
+              "pair_changes"
+            ]
+          }
+        ]
+      },
+      "properties": {
+        "trans_id": {
+          "type": "string",
+          "pattern": "^TRS[0-9]{6}$"
+        },
+        "pair_type": {
+          "enum": [
+            "intra_class",
+            "homolog",
+            "literature"
+          ]
+        },
+        "trigger_type": {
+          "enum": [
+            "ligand",
+            "metal_ion",
+            "temperature",
+            "ph",
+            "mutation",
+            "protein_partner",
+            "rna_partner",
+            "osmolyte",
+            "force",
+            "other",
+            "unknown"
+          ]
+        },
+        "trigger_detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change_metric": {
+          "enum": [
+            "pair_level",
+            "element_level",
+            "qualitative"
+          ]
+        },
+        "changed_elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          }
+        },
+        "causal_link": {
+          "enum": [
+            "C1",
+            "C2",
+            "C3",
+            "none",
+            null
+          ]
+        },
+        "mechanism_class": {
+          "enum": [
+            "allosteric_switch",
+            "excited_state_switch",
+            "transcription_attenuation",
+            "catalytic_cofactor",
+            "allosteric_switch_helix_stability",
+            "conformational_capture",
+            "stability_modulation",
+            "undetermined",
+            null
+          ]
+        },
+        "is_negative_control": {
+          "type": "boolean"
+        },
+        "compare_mode": {
+          "enum": [
+            "strict"
+          ],
+          "default": "strict",
+          "description": "v0.4.0 只支持确定性链对应。对称映射（最大化 shared）不作为合法策略，故不提供 symmetric"
+        },
+        "region_from": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "region_to": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "folding",
+            "unfolding",
+            "switch",
+            "unclear",
+            null
+          ]
+        },
+        "functional_effect": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/review_status"
+        },
+        "two_state_evidence_class": {
+          "enum": [
+            "direct_experimental",
+            "inferred_from_structure",
+            "literature_only",
+            null
+          ],
+          "description": "两态结构证据的来源类别；direct_experimental=有独立实验测定的两套结构"
+        },
+        "causal_support": {
+          "enum": [
+            "mutant_locking",
+            "compensatory_rescue",
+            "correlation_only",
+            null
+          ],
+          "description": "因果关系所依赖的实验设计类型；correlation_only=仅相关性，不足以支撑 C1"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "change_metric": {
+                "const": "pair_level"
+              }
+            },
+            "required": [
+              "change_metric"
+            ]
+          },
+          "then": {
+            "required": [
+              "compare_mode"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "change_metric": {
+                "enum": [
+                  "element_level",
+                  "qualitative"
+                ]
+              }
+            },
+            "required": [
+              "change_metric"
+            ]
+          },
+          "then": {
+            "required": [
+              "changed_elements"
+            ]
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "ev_id",
+        "ev_type",
+        "description",
+        "source_class"
+      ],
+      "properties": {
+        "ev_id": {
+          "type": "string"
+        },
+        "ev_type": {
+          "enum": [
+            "structure_xray",
+            "structure_nmr",
+            "structure_em",
+            "structure_saxs",
+            "chemical_probing",
+            "nmr_dynamics",
+            "single_molecule_fret",
+            "itc",
+            "spr",
+            "functional_assay",
+            "genetic_assay",
+            "computational_model",
+            "review"
+          ]
+        },
+        "level": {
+          "enum": [
+            "T1",
+            "T2",
+            "T3",
+            "T4",
+            null
+          ]
+        },
+        "strength": {
+          "enum": [
+            "S1",
+            "S2",
+            "S3",
+            null
+          ]
+        },
+        "function_strength": {
+          "enum": [
+            "F1",
+            "F2",
+            "F3",
+            null
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "figures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "quote": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "locator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_class": {
+          "enum": [
+            "full_text",
+            "abstract_only",
+            "database_record",
+            "unpublished"
+          ]
+        },
+        "species_match": {
+          "enum": [
+            "same_molecule",
+            "same_gene_diff_construct",
+            "same_class_diff_species",
+            "unknown",
+            null
+          ]
+        },
+        "cite_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^CITE[0-9]{6}$"
+        },
+        "citation": {
+          "$ref": "#/$defs/citation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "citation": {
+      "type": "object",
+      "properties": {
+        "cite_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^CITE[0-9]{6}$"
+        },
+        "pmid": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "doi": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "journal": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "authors": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "review_status": {
+      "enum": [
+        "draft",
+        "auto_checked",
+        "curated",
+        "rejected"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "prov_id",
+        "revision",
+        "generated_at",
+        "generated_by"
+      ],
+      "description": "追加式来源记录。一条 transition 可有多轮：revision 递增，当前版本由 MAX(revision) 派生。",
+      "properties": {
+        "prov_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "generated_by": {
+          "type": "string"
+        },
+        "pipeline_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metric_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "annotation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "本轮为何重算或修订"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pdb_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pmid": {
+                "type": [
+                  "integer",
+                  "string",
+                  "null"
+                ]
+              },
+              "cite_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "file": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sha256": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "locator": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "secondary_structure": {
+      "type": "object",
+      "description": "一个状态的二级结构注释。与 SQLite 表 secondary_structure 一一对应；JSON 的 dbn 落库后存为 source_text（导入器负责映射），二者勿当两个字段。",
+      "required": [
+        "ss_id",
+        "tool",
+        "extraction_method",
+        "claim_origin",
+        "representation_level"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ss_id": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "raw",
+            "cross_check",
+            "consensus",
+            "adopted",
+            "superseded"
+          ]
+        },
+        "is_preferred": {
+          "type": "boolean"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "tool_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tool_params": {
+          "type": "object"
+        },
+        "tool_params_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tool_cmd": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "extraction_method": {
+          "enum": [
+            "dssr",
+            "fr3d",
+            "barnaba",
+            "pdf_text_layer",
+            "raster_vision",
+            "manual_transcription",
+            "text_statement",
+            "legacy_rekey"
+          ]
+        },
+        "claim_origin": {
+          "enum": [
+            "author_reported",
+            "tool_derived",
+            "agent_extracted",
+            "curator_inferred",
+            "legacy_inherited"
+          ]
+        },
+        "derivation": {
+          "enum": [
+            "tool_output",
+            "legacy_rekey",
+            "manual",
+            "literature_extraction"
+          ]
+        },
+        "source_annotation_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "representation_level": {
+          "enum": [
+            "pair",
+            "helix",
+            "region"
+          ]
+        },
+        "model_scope": {
+          "enum": [
+            "single",
+            "ensemble"
+          ]
+        },
+        "model_num": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_models": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "run_group_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "derived_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "consensus_threshold": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "core_threshold": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "elements": {
+          "type": "array"
+        },
+        "dbn": {
+          "type": "string",
+          "description": "dot-bracket 结构串。落库映射到 secondary_structure.source_text。分块用 & 分隔（& 不是链边界，去 & 后长度应等于 n_nts）。"
+        },
+        "source_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "与 dbn 同义（库侧列名）。二者择一即可。"
+        },
+        "output_format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "n_nts": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_pairs_formal": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_pairs_extended": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_pseudoknot": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_cross_chain": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "input_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output_file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "review_status": {
+          "$ref": "#/$defs/review_status"
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "structure_source": {
+      "type": "object",
+      "description": "派生数据所依赖的外部文件快照清单（可复现性元数据，非科研字段）。",
+      "required": [
+        "role",
+        "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "依赖物在生成该记录时的角色。实测仅 derived_metrics_snapshot。"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "required": {
+          "type": "boolean",
+          "description": "缺了它这条记录是否就无法重建。实测全部为 false。"
+        },
+        "recoverable": {
+          "type": "boolean",
+          "description": "缺失时能否由记录内已有数据重算。"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

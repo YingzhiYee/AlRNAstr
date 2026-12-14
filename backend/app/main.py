@@ -1,273 +1,135 @@
 from __future__ import annotations
 
+import csv
+import io
+import json
 from contextlib import asynccontextmanager
-from collections.abc import Iterable
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import Select, func, or_, select
-from sqlalchemy.orm import Session
+from fastapi.staticfiles import StaticFiles
 
-from backend.app.config import get_settings
-from backend.app.database import get_db, init_db
-from backend.app.models import RnaSwitch
-from backend.app.schemas import (
-    CompareResponse,
-    FilterResponse,
-    FilterStats,
-    PaginatedSwitches,
-    RnaSwitchDetail,
-    RnaSwitchSummary,
-    SearchResponse,
-)
-from backend.app.services.downloads import (
-    export_csv,
-    export_dotbracket,
-    export_fasta,
-    export_xlsx,
-)
-from backend.app.services.vienna import (
-    StructureComparisonError,
-    ViennaUnavailableError,
-    compare_structures,
-)
+from backend.app import store
+from backend.app.config import ROOT, get_settings
+from backend.app.schemas import Comparison, PaginatedRecords, RecordDetail, StatsResponse
+
 
 settings = get_settings()
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    init_db()
+    with store.connection() as con:
+        store.snapshot(con)
     yield
 
 
-app = FastAPI(title=settings.app_name, lifespan=lifespan)
-
+app = FastAPI(
+    title=settings.app_name,
+    description="Versioned RNA structural-transition records. The current snapshot is provisional and is not a public release.",
+    version="0.2.0",
+    lifespan=lifespan,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_credentials=False,
+    allow_methods=["GET"],
     allow_headers=["*"],
 )
 
 
-def _apply_filters(
-    statement: Select[tuple[RnaSwitch]],
-    q: str | None = None,
-    species: str | None = None,
-    inducer_type: str | None = None,
-    category: str | None = None,
-) -> Select[tuple[RnaSwitch]]:
-    if q:
-        pattern = f"%{q.strip()}%"
-        statement = statement.where(
-            or_(
-                RnaSwitch.switch_name.ilike(pattern),
-                RnaSwitch.inducer.ilike(pattern),
-                RnaSwitch.species.ilike(pattern),
-                RnaSwitch.sequence.ilike(pattern),
-                RnaSwitch.doi.ilike(pattern),
-            )
-        )
-    if species:
-        statement = statement.where(RnaSwitch.species == species)
-    if inducer_type:
-        statement = statement.where(RnaSwitch.inducer_type == inducer_type)
-    if category:
-        statement = statement.where(RnaSwitch.category == category)
-    return statement
-
-
-def _list_records(
-    db: Session,
-    q: str | None = None,
-    species: str | None = None,
-    inducer_type: str | None = None,
-    category: str | None = None,
-) -> list[RnaSwitch]:
-    statement = _apply_filters(
-        select(RnaSwitch).order_by(RnaSwitch.switch_id),
-        q=q,
-        species=species,
-        inducer_type=inducer_type,
-        category=category,
-    )
-    return list(db.scalars(statement).all())
-
-
-def _distinct_values(db: Session, column) -> list[str]:
-    values = db.scalars(
-        select(column)
-        .where(column.is_not(None))
-        .where(column != "")
-        .distinct()
-        .order_by(column)
-    ).all()
-    return [value for value in values if value]
-
-
-def _serialize_summaries(records: Iterable[RnaSwitch]) -> list[RnaSwitchSummary]:
-    return [RnaSwitchSummary.model_validate(record) for record in records]
+def filters(q: str | None, rna_type: str | None, trigger_type: str | None,
+            organism: str | None, source_type: str | None, change_class: str | None) -> dict[str, str | None]:
+    return dict(q=q, rna_type=rna_type, trigger_type=trigger_type,
+                organism=organism, source_type=source_type, change_class=change_class)
 
 
 @app.get("/api/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict:
+    with store.connection() as con:
+        meta = store.snapshot(con)
+    return {"status": "ok", "snapshot_id": meta["snapshot_id"], "dataset_status": meta["status"]}
 
 
-@app.get("/api/switches", response_model=PaginatedSwitches)
-def get_switches(
+@app.get("/api/v1/stats", response_model=StatsResponse)
+def get_stats() -> dict:
+    with store.connection() as con:
+        return store.stats(con)
+
+
+@app.get("/api/v1/records", response_model=PaginatedRecords)
+def get_records(
     q: str | None = None,
-    species: str | None = None,
-    inducer_type: str | None = None,
-    category: str | None = None,
+    rna_type: str | None = None,
+    trigger_type: str | None = None,
+    organism: str | None = None,
+    source_type: str | None = None,
+    change_class: str | None = Query(default=None, pattern="^(formal|extended|none)$"),
     limit: int = Query(default=25, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_db),
-) -> PaginatedSwitches:
-    filtered = _apply_filters(
-        select(RnaSwitch),
-        q=q,
-        species=species,
-        inducer_type=inducer_type,
-        category=category,
-    ).subquery()
-    total = db.scalar(select(func.count()).select_from(filtered)) or 0
-    records = db.scalars(
-        _apply_filters(
-            select(RnaSwitch).order_by(RnaSwitch.switch_id),
-            q=q,
-            species=species,
-            inducer_type=inducer_type,
-            category=category,
-        )
-        .limit(limit)
-        .offset(offset)
-    ).all()
-    return PaginatedSwitches(
-        items=_serialize_summaries(records),
-        total=total,
-        limit=limit,
-        offset=offset,
-    )
+) -> dict:
+    with store.connection() as con:
+        items, total = store.list_records(con, filters(q, rna_type, trigger_type, organism, source_type, change_class), limit, offset)
+    return {"items": items, "total": total, "limit": limit, "offset": offset}
 
 
-@app.get("/api/search", response_model=SearchResponse)
-def search_switches(
-    q: str,
-    limit: int = Query(default=25, ge=1, le=100),
-    db: Session = Depends(get_db),
-) -> SearchResponse:
-    query = q.strip()
-    if not query:
-        raise HTTPException(status_code=400, detail="Search query cannot be empty.")
-    records = db.scalars(
-        _apply_filters(select(RnaSwitch).order_by(RnaSwitch.switch_id), q=query).limit(limit)
-    ).all()
-    return SearchResponse(query=query, items=_serialize_summaries(records))
+@app.get("/api/v1/records/{record_id}/raw")
+def get_raw_record(record_id: str) -> Response:
+    with store.connection() as con:
+        raw = store.raw_record(con, record_id)
+    if raw is None:
+        raise HTTPException(404, "Record not found")
+    return Response(raw[0], media_type="application/json", headers={"X-Content-SHA256": raw[1]})
 
 
-@app.get("/api/filter", response_model=FilterResponse)
-def get_filters(db: Session = Depends(get_db)) -> FilterResponse:
-    total = db.scalar(select(func.count(RnaSwitch.switch_id))) or 0
-    species = _distinct_values(db, RnaSwitch.species)
-    inducer_types = _distinct_values(db, RnaSwitch.inducer_type)
-    categories = _distinct_values(db, RnaSwitch.category)
-    inducer_count = db.scalar(
-        select(func.count(func.distinct(RnaSwitch.inducer))).where(RnaSwitch.inducer.is_not(None))
-    ) or 0
-    case_records = db.scalars(select(RnaSwitch).order_by(RnaSwitch.switch_id).limit(6)).all()
-    return FilterResponse(
-        stats=FilterStats(
-            total_switches=total,
-            species_count=len(species),
-            inducer_count=inducer_count,
-            category_count=len(categories),
-        ),
-        species=species,
-        inducer_types=inducer_types,
-        categories=categories,
-        case_switches=_serialize_summaries(case_records),
-    )
+@app.get("/api/v1/records/{record_id}/compare", response_model=Comparison)
+def compare_record(record_id: str, tier: str = Query(default="formal", pattern="^(formal|extended)$")) -> dict:
+    with store.connection() as con:
+        result = store.compare(con, record_id, tier)
+    if result is None:
+        raise HTTPException(404, "Record not found")
+    return result
 
 
-@app.get("/api/switch/{switch_id}", response_model=RnaSwitchDetail)
-def get_switch(switch_id: int, db: Session = Depends(get_db)) -> RnaSwitchDetail:
-    record = db.get(RnaSwitch, switch_id)
-    if not record:
-        raise HTTPException(status_code=404, detail="RNA switch not found.")
-    return RnaSwitchDetail.model_validate(record)
+@app.get("/api/v1/records/{record_id}", response_model=RecordDetail)
+def get_record(record_id: str) -> dict:
+    with store.connection() as con:
+        result = store.detail(con, record_id)
+    if result is None:
+        raise HTTPException(404, "Record not found")
+    return result
 
 
-@app.get("/api/compare/{switch_id}", response_model=CompareResponse)
-def compare_switch(switch_id: int, db: Session = Depends(get_db)) -> CompareResponse:
-    record = db.get(RnaSwitch, switch_id)
-    if not record:
-        raise HTTPException(status_code=404, detail="RNA switch not found.")
-    try:
-        comparison = compare_structures(record.state_1_dot_bracket, record.state_2_dot_bracket)
-    except ViennaUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except StructureComparisonError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return CompareResponse(
-        switch_id=record.switch_id,
-        state_1_name=record.state_1_name,
-        state_2_name=record.state_2_name,
-        secondary_structure_distance=comparison.secondary_structure_distance,
-        base_pair_distance=comparison.base_pair_distance,
-        method=comparison.method,
-    )
-
-
-@app.get("/api/download")
-def download_switches(
-    format: str = "csv",
+@app.get("/api/v1/download")
+def download(
+    format: str = Query(default="csv", pattern="^(csv|json)$"),
     q: str | None = None,
-    species: str | None = None,
-    inducer_type: str | None = None,
-    category: str | None = None,
-    db: Session = Depends(get_db),
+    rna_type: str | None = None,
+    trigger_type: str | None = None,
+    organism: str | None = None,
+    source_type: str | None = None,
+    change_class: str | None = Query(default=None, pattern="^(formal|extended|none)$"),
 ) -> Response:
-    records = _list_records(
-        db,
-        q=q,
-        species=species,
-        inducer_type=inducer_type,
-        category=category,
-    )
-    exporters = {
-        "csv": (
-            export_csv,
-            "text/csv; charset=utf-8",
-            "rna_switches.csv",
-        ),
-        "xlsx": (
-            export_xlsx,
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "rna_switches.xlsx",
-        ),
-        "fasta": (
-            export_fasta,
-            "text/plain; charset=utf-8",
-            "rna_switches.fasta",
-        ),
-        "dotbracket": (
-            export_dotbracket,
-            "text/plain; charset=utf-8",
-            "rna_switches.dotbracket.txt",
-        ),
-    }
-    if format not in exporters:
-        raise HTTPException(
-            status_code=400,
-            detail="Unsupported format. Use one of: csv, xlsx, fasta, dotbracket.",
-        )
-    exporter, media_type, filename = exporters[format]
-    content = exporter(records)
-    return Response(
-        content=content,
-        media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    with store.connection() as con:
+        meta = store.snapshot(con)
+        items, _ = store.list_records(con, filters(q, rna_type, trigger_type, organism, source_type, change_class), limit=None)
+        if format == "json":
+            records = [json.loads(store.raw_record(con, item["record_id"])[0]) for item in items]
+            content = json.dumps({"snapshot_id": meta["snapshot_id"], "status": meta["status"], "records": records}, ensure_ascii=False).encode("utf-8")
+            return Response(content, media_type="application/json", headers={"Content-Disposition": 'attachment; filename="rna_transitions_candidate.json"'})
+    output = io.StringIO()
+    columns = ["record_id", "rna_name", "rna_type", "organism", "trigger_type", "trigger_detail",
+               "state_count", "pdb_ids", "formal_delta", "extended_delta", "review_status", "provisional", "snapshot_id"]
+    writer = csv.DictWriter(output, fieldnames=columns)
+    writer.writeheader()
+    for item in items:
+        writer.writerow({key: ";".join(item[key]) if isinstance(item.get(key), list) else item.get(key) for key in columns})
+    return Response(output.getvalue().encode("utf-8-sig"), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="rna_transitions_candidate.csv"'})
+
+
+# The production container includes the built React site. Local development can
+# continue to use Vite without requiring a frontend build for API-only runs.
+if (ROOT / "dist").is_dir():
+    app.mount("/", StaticFiles(directory=ROOT / "dist", html=True), name="site")
