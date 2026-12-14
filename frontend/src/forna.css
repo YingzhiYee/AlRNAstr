@@ -1,0 +1,11 @@
+.forna-canvas svg { display: block; width: 100%; height: 100%; }
+.forna-canvas circle.node, .forna-canvas polygon.node { stroke: #8e9fa6; stroke-width: 1px; fill: #fff; }
+.forna-canvas circle.node.label { stroke: none; }
+.forna-canvas line.link { stroke: #78919a; stroke-opacity: .78; stroke-width: 1.5px; }
+.forna-canvas line.basepair { stroke: #077f75; }
+.forna-canvas line.pseudoknot { stroke: #de7d4d; stroke-width: 2px; }
+.forna-canvas line.intermolecule { stroke: #465eb0; }
+.forna-canvas line.chain_chain { stroke-dasharray: 3 3; }
+.forna-canvas line.fake, .forna-canvas .transparent, .forna-canvas circle.outline_node { visibility: hidden; }
+.forna-canvas text.node-label { font: 600 11px/1 system-ui, sans-serif; fill: #243d45; pointer-events: none; }
+.forna-canvas path.node { fill: #91a7aa; }

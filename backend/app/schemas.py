@@ -1,74 +1,118 @@
-from datetime import datetime
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict
-
-
-class RnaSwitchSummary(BaseModel):
-    switch_id: int
-    switch_name: str
-    species: str
-    sequence: str
-    length: int
-    category: str | None = None
-    inducer: str | None = None
-    inducer_type: str | None = None
-    doi: str | None = None
-
-    model_config = ConfigDict(from_attributes=True)
+from pydantic import BaseModel
 
 
-class RnaSwitchDetail(RnaSwitchSummary):
-    state_1_name: str
-    state_1_dot_bracket: str
-    state_2_name: str
-    state_2_dot_bracket: str
-    function: str | None = None
-    publication_year: int | None = None
-    journal: str | None = None
-    remarks: str | None = None
-    created_at: datetime
-    updated_at: datetime
+class RecordSummary(BaseModel):
+    snapshot_id: str
+    record_id: str
+    rna_id: str
+    rna_name: str
+    rna_type: str | None
+    organism: str | None
+    trigger_type: str
+    trigger_detail: str | None
+    review_status: str
+    provisional: bool
+    state_count: int
+    sequence_length: int | None
+    formal_delta: int
+    extended_delta: int
+    source_types: list[str]
+    pdb_ids: list[str]
+    evidence_count: int
+    raw_sha256: str
 
 
-class PaginatedSwitches(BaseModel):
-    items: list[RnaSwitchSummary]
+class PaginatedRecords(BaseModel):
+    items: list[RecordSummary]
     total: int
     limit: int
     offset: int
 
 
-class SearchResponse(BaseModel):
-    query: str
-    items: list[RnaSwitchSummary]
+class StatsResponse(BaseModel):
+    snapshot_id: str
+    status: str
+    record_count: int
+    state_count: int
+    rna_types: dict[str, int]
+    trigger_types: dict[str, int]
+    source_types: dict[str, int]
+    change_classes: dict[str, int]
+    organisms: list[str]
+    featured: list[RecordSummary]
 
 
-class FilterStats(BaseModel):
-    total_switches: int
-    species_count: int
-    inducer_count: int
-    category_count: int
+class StateDisplay(BaseModel):
+    ordinal: int
+    state_id: str
+    state_class: str | None
+    source_type: str
+    structure_basis: str
+    pdb_id: str | None
+    pdb_role: str | None
+    method: str | None
+    resolution: float | None
+    construct_note: str | None
+    review_status: str | None
+    sequence: str
+    dbn: str
+    n_nts: int
+    chain_count: int
+    chain_breaks: list[int]
+    display_tool: str | None
+    display_extraction_method: str | None
+    display_pair_count: int | None
 
 
-class FilterResponse(BaseModel):
-    stats: FilterStats
-    species: list[str]
-    inducer_types: list[str]
-    categories: list[str]
-    case_switches: list[RnaSwitchSummary]
+class Metric(BaseModel):
+    metric_version: str
+    tier: str
+    scope: str
+    comparable_residue_count: int
+    gained: int
+    lost: int
+    delta: int
 
 
-class CompareResponse(BaseModel):
-    switch_id: int
-    state_1_name: str
-    state_2_name: str
-    secondary_structure_distance: int
-    base_pair_distance: int
-    method: str
+class RecordDetail(BaseModel):
+    snapshot_id: str
+    record_id: str
+    schema_version: str
+    provisional: bool
+    review_status: str
+    raw_sha256: str
+    rna: dict[str, Any]
+    reference_sequence: str | None
+    transition: dict[str, Any]
+    states: list[StateDisplay]
+    metrics: dict[str, Metric]
+    evidence: list[dict[str, Any]]
+    citations: list[dict[str, Any]]
+    provenance: list[dict[str, Any]]
 
 
-class ImportReport(BaseModel):
-    source: str
-    imported: int
-    skipped: int
-    warnings: list[str]
+class PairEndpoint(BaseModel):
+    chain_role: str
+    ref_pos: int
 
+
+class Pair(BaseModel):
+    a: PairEndpoint
+    b: PairEndpoint
+
+
+class Comparison(BaseModel):
+    record_id: str
+    tier: str
+    metric_version: str
+    scope: str
+    state_from: str
+    state_to: str
+    comparable_residue_count: int
+    gained: int
+    lost: int
+    delta: int
+    gained_pairs: list[Pair]
+    lost_pairs: list[Pair]

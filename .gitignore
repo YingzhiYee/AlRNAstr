@@ -7,5 +7,6 @@ rna_switches.db
 *.sqlite3
 node_modules/
 dist/
+public/vendor/
 .env
 

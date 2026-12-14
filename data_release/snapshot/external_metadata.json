@@ -1,0 +1,770 @@
+{
+  "pdb": {
+    "1EHZ": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/1EHZ",
+      "status": "200",
+      "meta": {
+        "doi": "10.1017/S1355838200000364",
+        "pmid": 10943889,
+        "title": "The crystal structure of yeast phenylalanine tRNA at 1.93 A resolution: a classic structure revisited",
+        "year": 2000,
+        "entry_id": "1EHZ",
+        "method": "X-ray",
+        "pdb_title": "The crystal structure of yeast phenylalanine tRNA at 1.93 A resolution"
+      },
+      "error": ""
+    },
+    "1ZCI": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/1ZCI",
+      "status": "200",
+      "meta": {
+        "doi": "10.1016/j.jmb.2005.12.022",
+        "pmid": 16403527,
+        "title": "Polymorphism of Bulged-out Residues in HIV-1 RNA DIS Kissing Complex and Structure Comparison with Solution Studies.",
+        "year": 2006,
+        "entry_id": "1ZCI",
+        "method": "X-ray",
+        "pdb_title": "HIV-1 DIS RNA subtype F- monoclinic form"
+      },
+      "error": ""
+    },
+    "20XO": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/20XO",
+      "status": "200",
+      "meta": {
+        "doi": "10.1093/nar/gkag1053",
+        "pmid": 42953968,
+        "title": "Metal-ion coordination drives active-site remodeling for backsplicing in circularly permuted group II introns.",
+        "year": 2026,
+        "entry_id": "20XO",
+        "method": "EM",
+        "pdb_title": "Gdi-1 pre back-splicing(Mg2+)"
+      },
+      "error": ""
+    },
+    "20XS": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/20XS",
+      "status": "200",
+      "meta": {
+        "doi": "10.1093/nar/gkag1053",
+        "pmid": 42953968,
+        "title": "Metal-ion coordination drives active-site remodeling for backsplicing in circularly permuted group II introns.",
+        "year": 2026,
+        "entry_id": "20XS",
+        "method": "EM",
+        "pdb_title": "Gdi-1 pre back-splicing(Ca2+)"
+      },
+      "error": ""
+    },
+    "299D": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/299D",
+      "status": "200",
+      "meta": {
+        "doi": "10.1126/science.274.5295.2065",
+        "pmid": 8953035,
+        "title": "Capturing the structure of a catalytic RNA intermediate: the hammerhead ribozyme.",
+        "year": 1996,
+        "entry_id": "299D",
+        "method": "X-ray",
+        "pdb_title": "CAPTURING THE STRUCTURE OF A CATALYTIC RNA INTERMEDIATE: THE HAMMERHEAD RIBOZYME"
+      },
+      "error": ""
+    },
+    "2GCS": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/2GCS",
+      "status": "200",
+      "meta": {
+        "doi": "10.1126/science.1129666",
+        "pmid": 16990543,
+        "title": "Structural basis of glmS ribozyme activation by glucosamine-6-phosphate",
+        "year": 2006,
+        "entry_id": "2GCS",
+        "method": "X-ray",
+        "pdb_title": "Pre-cleavage state of the Thermoanaerobacter tengcongensis glmS ribozyme"
+      },
+      "error": ""
+    },
+    "2GCV": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/2GCV",
+      "status": "200",
+      "meta": {
+        "doi": "10.1126/science.1129666",
+        "pmid": 16990543,
+        "title": "Structural basis of glmS ribozyme activation by glucosamine-6-phosphate",
+        "year": 2006,
+        "entry_id": "2GCV",
+        "method": "X-ray",
+        "pdb_title": "Post-cleavage state of the Thermoanaerobacter tengcongensis glmS ribozyme"
+      },
+      "error": ""
+    },
+    "2H0S": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/2H0S",
+      "status": "200",
+      "meta": {
+        "doi": "10.1126/science.1129666",
+        "pmid": 16990543,
+        "title": "Structural basis of glmS ribozyme activation by glucosamine-6-phosphate",
+        "year": 2006,
+        "entry_id": "2H0S",
+        "method": "X-ray",
+        "pdb_title": "Pre-cleavage state of the Thermoanaerobacter tengcongensis glmS ribozyme"
+      },
+      "error": ""
+    },
+    "2H0Z": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/2H0Z",
+      "status": "200",
+      "meta": {
+        "doi": "10.1126/science.1129666",
+        "pmid": 16990543,
+        "title": "Structural basis of glmS ribozyme activation by glucosamine-6-phosphate",
+        "year": 2006,
+        "entry_id": "2H0Z",
+        "method": "X-ray",
+        "pdb_title": "Pre-cleavage state of the Thermoanaerobacter tengcongensis glmS ribozyme bound to glucose-6-phosphate"
+      },
+      "error": ""
+    },
+    "300D": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/300D",
+      "status": "200",
+      "meta": {
+        "doi": "10.1126/science.274.5295.2065",
+        "pmid": 8953035,
+        "title": "Capturing the structure of a catalytic RNA intermediate: the hammerhead ribozyme.",
+        "year": 1996,
+        "entry_id": "300D",
+        "method": "X-ray",
+        "pdb_title": "CAPTURING THE STRUCTURE OF A CATALYTIC RNA INTERMEDIATE: RNA HAMMERHEAD RIBOZYME, MN(II)-SOAKED"
+      },
+      "error": ""
+    },
+    "301D": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/301D",
+      "status": "200",
+      "meta": {
+        "doi": "10.1126/science.274.5295.2065",
+        "pmid": 8953035,
+        "title": "Capturing the structure of a catalytic RNA intermediate: the hammerhead ribozyme.",
+        "year": 1996,
+        "entry_id": "301D",
+        "method": "X-ray",
+        "pdb_title": "CAPTURING THE STRUCTURE OF A CATALYTIC RNA INTERMEDIATE: RNA HAMMERHEAD RIBOZYME, MG(II)-SOAKED"
+      },
+      "error": ""
+    },
+    "3C3Z": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/3C3Z",
+      "status": "200",
+      "meta": {
+        "doi": "10.1002/anie.200800726",
+        "pmid": 18435520,
+        "title": "Binding of aminoglycoside antibiotics to the duplex form of the HIV-1 genomic RNA dimerization initiation site.",
+        "year": 2008,
+        "entry_id": "3C3Z",
+        "method": "X-ray",
+        "pdb_title": "Crystal structure of HIV-1 subtype F DIS extended duplex RNA bound to ribostamycin"
+      },
+      "error": ""
+    },
+    "3IQP": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/3IQP",
+      "status": "200",
+      "meta": {
+        "doi": "10.1016/j.str.2010.04.006",
+        "pmid": 20637415,
+        "title": "Free state conformational sampling of the SAM-I riboswitch aptamer domain.",
+        "year": 2010,
+        "entry_id": "3IQP",
+        "method": "X-ray",
+        "pdb_title": "SAM-I riboswitch from T. tencongensis variant A94G apo form"
+      },
+      "error": ""
+    },
+    "3IQR": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/3IQR",
+      "status": "200",
+      "meta": {
+        "doi": "10.1016/j.str.2010.04.006",
+        "pmid": 20637415,
+        "title": "Free state conformational sampling of the SAM-I riboswitch aptamer domain.",
+        "year": 2010,
+        "entry_id": "3IQR",
+        "method": "X-ray",
+        "pdb_title": "SAM-I riboswitch from T. tencongensis variant A94G bound with SAM"
+      },
+      "error": ""
+    },
+    "3OX0": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/3OX0",
+      "status": "200",
+      "meta": {
+        "doi": "10.1016/j.molcel.2010.11.026",
+        "pmid": 21145485,
+        "title": "Structural insights into ligand recognition by a sensing domain of the cooperative glycine riboswitch.",
+        "year": 2010,
+        "entry_id": "3OX0",
+        "method": "X-ray",
+        "pdb_title": "Crystal structure of glycine riboswitch, unbound state"
+      },
+      "error": ""
+    },
+    "3OXE": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/3OXE",
+      "status": "200",
+      "meta": {
+        "doi": "10.1016/j.molcel.2010.11.026",
+        "pmid": 21145485,
+        "title": "Structural insights into ligand recognition by a sensing domain of the cooperative glycine riboswitch.",
+        "year": 2010,
+        "entry_id": "3OXE",
+        "method": "X-ray",
+        "pdb_title": "crystal structure of glycine riboswitch, Mn2+ soaked"
+      },
+      "error": ""
+    },
+    "3Q50": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/3Q50",
+      "status": "200",
+      "meta": {
+        "doi": "10.1074/jbc.M111.230375",
+        "pmid": 21592962,
+        "title": "Comparison of a preQ1 riboswitch aptamer in metabolite-bound and free states with implications for gene regulation.",
+        "year": 2011,
+        "entry_id": "3Q50",
+        "method": "X-ray",
+        "pdb_title": "Structural analysis of a class I PreQ1 riboswitch aptamer in the metabolite-bound state"
+      },
+      "error": ""
+    },
+    "3Q51": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/3Q51",
+      "status": "200",
+      "meta": {
+        "doi": "10.1074/jbc.M111.230375",
+        "pmid": 21592962,
+        "title": "Comparison of a preQ1 riboswitch aptamer in metabolite-bound and free states with implications for gene regulation.",
+        "year": 2011,
+        "entry_id": "3Q51",
+        "method": "X-ray",
+        "pdb_title": "Structural analysis of a class I PreQ1 riboswitch aptamer in the metabolite-free state."
+      },
+      "error": ""
+    },
+    "4TNA": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/4TNA",
+      "status": "200",
+      "meta": {
+        "doi": "10.1016/0022-2836(78)90185-7",
+        "pmid": 361973,
+        "title": "Further refinement of the structure of yeast tRNAPhe.",
+        "year": 1978,
+        "entry_id": "4TNA",
+        "method": "X-ray",
+        "pdb_title": "FURTHER REFINEMENT OF THE STRUCTURE OF YEAST T-RNA-PHE"
+      },
+      "error": ""
+    },
+    "6CHR": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/6CHR",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-018-06678-0",
+        "pmid": 30410046,
+        "title": "Structural basis for the second step of group II intron splicing.",
+        "year": 2018,
+        "entry_id": "6CHR",
+        "method": "X-ray",
+        "pdb_title": "Crystal structure of a group II intron lariat with an intact 3' splice site (pre-2s state)"
+      },
+      "error": ""
+    },
+    "6CIH": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/6CIH",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-018-06678-0",
+        "pmid": 30410046,
+        "title": "Structural basis for the second step of group II intron splicing.",
+        "year": 2018,
+        "entry_id": "6CIH",
+        "method": "X-ray",
+        "pdb_title": "Crystal structure of a group II intron lariat in the post-catalytic state"
+      },
+      "error": ""
+    },
+    "6VUH": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/6VUH",
+      "status": "200",
+      "meta": {
+        "doi": "10.1093/nar/gkaa546",
+        "pmid": 32597951,
+        "title": "Analysis of a preQ1-I riboswitch in effector-free and bound states reveals a metabolite-programmed nucleobase-stacking spine that controls gene regulation.",
+        "year": 2020,
+        "entry_id": "6VUH",
+        "method": "X-ray",
+        "pdb_title": "APO PreQ1 riboswitch aptamer grown in Mn2+"
+      },
+      "error": ""
+    },
+    "6VUI": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/6VUI",
+      "status": "200",
+      "meta": {
+        "doi": "10.1093/nar/gkaa546",
+        "pmid": 32597951,
+        "title": "Analysis of a preQ1-I riboswitch in effector-free and bound states reveals a metabolite-programmed nucleobase-stacking spine that controls gene regulation.",
+        "year": 2020,
+        "entry_id": "6VUI",
+        "method": "X-ray",
+        "pdb_title": "Metabolite-bound PreQ1 riboswitch with Mn2+"
+      },
+      "error": ""
+    },
+    "7EZ0": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/7EZ0",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41586-021-03803-w",
+        "pmid": 34381213,
+        "title": "Cryo-EM structures of full-length Tetrahymena ribozyme at 3.1 angstrom resolution.",
+        "year": 2021,
+        "entry_id": "7EZ0",
+        "method": "EM",
+        "pdb_title": "Apo L-21 ScaI Tetrahymena ribozyme"
+      },
+      "error": ""
+    },
+    "7EZ2": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/7EZ2",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41586-021-03803-w",
+        "pmid": 34381213,
+        "title": "Cryo-EM structures of full-length Tetrahymena ribozyme at 3.1 angstrom resolution.",
+        "year": 2021,
+        "entry_id": "7EZ2",
+        "method": "EM",
+        "pdb_title": "Holo L-16 ScaI Tetrahymena ribozyme"
+      },
+      "error": ""
+    },
+    "7YGA": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/7YGA",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-023-36724-5",
+        "pmid": 36928031,
+        "title": "Snapshots of the second-step self-splicing of Tetrahymena ribozyme revealed by cryo-EM.",
+        "year": 2023,
+        "entry_id": "7YGA",
+        "method": "EM",
+        "pdb_title": "Cryo-EM structure of Tetrahymena ribozyme conformation 2 undergoing the second-step self-splicing"
+      },
+      "error": ""
+    },
+    "7YGB": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/7YGB",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-023-36724-5",
+        "pmid": 36928031,
+        "title": "Snapshots of the second-step self-splicing of Tetrahymena ribozyme revealed by cryo-EM.",
+        "year": 2023,
+        "entry_id": "7YGB",
+        "method": "EM",
+        "pdb_title": "Cryo-EM structure of Tetrahymena ribozyme conformation 3 undergoing the second-step self-splicing"
+      },
+      "error": ""
+    },
+    "8T2R": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/8T2R",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41586-023-06746-6",
+        "pmid": 37993708,
+        "title": "Structural insights into intron catalysis and dynamics during splicing.",
+        "year": 2023,
+        "entry_id": "8T2R",
+        "method": "EM",
+        "pdb_title": "Structure of a group II intron ribonucleoprotein in the pre-ligation (pre-2F) state"
+      },
+      "error": ""
+    },
+    "8T2T": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/8T2T",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41586-023-06746-6",
+        "pmid": 37993708,
+        "title": "Structural insights into intron catalysis and dynamics during splicing.",
+        "year": 2023,
+        "entry_id": "8T2T",
+        "method": "EM",
+        "pdb_title": "Structure of a group II intron ribonucleoprotein in the post-ligation (post-2F) state"
+      },
+      "error": ""
+    },
+    "9DIB": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/9DIB",
+      "status": "200",
+      "meta": {
+        "doi": "10.1073/pnas.2418418122",
+        "pmid": 40172966,
+        "title": "Structural switching dynamically controls the doubly pseudoknotted Rous sarcoma virus-programmed ribosomal frameshifting element.",
+        "year": 2025,
+        "entry_id": "9DIB",
+        "method": "X-ray",
+        "pdb_title": "Rous sarcoma virus frameshifting pseudoknot RNA"
+      },
+      "error": ""
+    },
+    "9DID": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/9DID",
+      "status": "200",
+      "meta": {
+        "doi": "10.1073/pnas.2418418122",
+        "pmid": 40172966,
+        "title": "Structural switching dynamically controls the doubly pseudoknotted Rous sarcoma virus-programmed ribosomal frameshifting element.",
+        "year": 2025,
+        "entry_id": "9DID",
+        "method": "X-ray",
+        "pdb_title": "Rous sarcoma virus frameshifting pseudoknot RNA"
+      },
+      "error": ""
+    },
+    "9G4J": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/9G4J",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-025-65502-8",
+        "pmid": 41309593,
+        "title": "Dynamic assembly of a large multidomain ribozyme visualized by cryo-electron microscopy.",
+        "year": 2025,
+        "entry_id": "9G4J",
+        "method": "EM",
+        "pdb_title": "Group II intron assembly intermediate Domain 1 to 3 \"Fully open\" state"
+      },
+      "error": ""
+    },
+    "9G4L": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/9G4L",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-025-65502-8",
+        "pmid": 41309593,
+        "title": "Dynamic assembly of a large multidomain ribozyme visualized by cryo-electron microscopy.",
+        "year": 2025,
+        "entry_id": "9G4L",
+        "method": "EM",
+        "pdb_title": "Group II intron assembly intermediate Domain 1 to 3 \"Partly open\" state"
+      },
+      "error": ""
+    },
+    "9OV6": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/9OV6",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-026-71597-4",
+        "pmid": 41986363,
+        "title": "Structural basis for protein-free catalysis by ribonuclease P ribozyme.",
+        "year": 2026,
+        "entry_id": "9OV6",
+        "method": "EM",
+        "pdb_title": "Structure of Geobacillus stearothermophilus RNase P ribozyme sub-conformation 1"
+      },
+      "error": ""
+    },
+    "9OY2": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/9OY2",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-026-71597-4",
+        "pmid": 41986363,
+        "title": "Structural basis for protein-free catalysis by ribonuclease P ribozyme.",
+        "year": 2026,
+        "entry_id": "9OY2",
+        "method": "EM",
+        "pdb_title": "Structure of Geobacillus stearothermophilus RNase P ribozyme tetraloop mutant (sub-conformation 1)"
+      },
+      "error": ""
+    },
+    "9V7P": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/9V7P",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-026-70747-y",
+        "pmid": 41862486,
+        "title": "Pre-splicing conformation and stepwise circularization of a group I intron in Azoarcus pre-tRNA.",
+        "year": 2026,
+        "entry_id": "9V7P",
+        "method": "EM",
+        "pdb_title": "Cryo-EM structures of the Azoarcus pre-tRNA(ILE) intron conformation after the self-splicing"
+      },
+      "error": ""
+    },
+    "9V7Q": {
+      "url": "https://data.rcsb.org/rest/v1/core/entry/9V7Q",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-026-70747-y",
+        "pmid": 41862486,
+        "title": "Pre-splicing conformation and stepwise circularization of a group I intron in Azoarcus pre-tRNA.",
+        "year": 2026,
+        "entry_id": "9V7Q",
+        "method": "EM",
+        "pdb_title": "Cryo-EM structures of the Azoarcus pre-tRNA(ILE) intron conformation after the cyclization"
+      },
+      "error": ""
+    }
+  },
+  "doi": {
+    "10.1038/s41467-018-06678-0": {
+      "url": "https://api.crossref.org/works/10.1038%2Fs41467-018-06678-0",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-018-06678-0",
+        "title": "Structural basis for the second step of group II intron splicing",
+        "journal": "Nature Communications",
+        "published": {
+          "date-parts": [
+            [
+              2018,
+              11,
+              8
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1038/s41467-019-13600-9": {
+      "url": "https://api.crossref.org/works/10.1038%2Fs41467-019-13600-9",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-019-13600-9",
+        "title": "SAM-VI riboswitch structure and signature for ligand discrimination",
+        "journal": "Nature Communications",
+        "published": {
+          "date-parts": [
+            [
+              2019,
+              12,
+              16
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1038/s41467-023-36724-5": {
+      "url": "https://api.crossref.org/works/10.1038%2Fs41467-023-36724-5",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-023-36724-5",
+        "title": "Snapshots of the second-step self-splicing of Tetrahymena ribozyme revealed by cryo-EM",
+        "journal": "Nature Communications",
+        "published": {
+          "date-parts": [
+            [
+              2023,
+              3,
+              16
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1038/s41467-025-65502-8": {
+      "url": "https://api.crossref.org/works/10.1038%2Fs41467-025-65502-8",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-025-65502-8",
+        "title": "Dynamic assembly of a large multidomain ribozyme visualized by cryo-electron microscopy",
+        "journal": "Nature Communications",
+        "published": {
+          "date-parts": [
+            [
+              2025,
+              11,
+              27
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1038/s41467-026-70747-y": {
+      "url": "https://api.crossref.org/works/10.1038%2Fs41467-026-70747-y",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-026-70747-y",
+        "title": "Pre-splicing conformation and stepwise circularization of a group I intron in Azoarcus pre-tRNA",
+        "journal": "Nature Communications",
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              3,
+              20
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1038/s41467-026-71597-4": {
+      "url": "https://api.crossref.org/works/10.1038%2Fs41467-026-71597-4",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41467-026-71597-4",
+        "title": "Structural basis for protein-free catalysis by ribonuclease P ribozyme",
+        "journal": "Nature Communications",
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              4,
+              15
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1038/s41586-021-03803-w": {
+      "url": "https://api.crossref.org/works/10.1038%2Fs41586-021-03803-w",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41586-021-03803-w",
+        "title": "Cryo-EM structures of full-length Tetrahymena ribozyme at 3.1 Å resolution",
+        "journal": "Nature",
+        "published": {
+          "date-parts": [
+            [
+              2021,
+              8,
+              11
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1038/s41586-023-06746-6": {
+      "url": "https://api.crossref.org/works/10.1038%2Fs41586-023-06746-6",
+      "status": "200",
+      "meta": {
+        "doi": "10.1038/s41586-023-06746-6",
+        "title": "Structural insights into intron catalysis and dynamics during splicing",
+        "journal": "Nature",
+        "published": {
+          "date-parts": [
+            [
+              2023,
+              11,
+              22
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1073/pnas.2418418122": {
+      "url": "https://api.crossref.org/works/10.1073%2Fpnas.2418418122",
+      "status": "200",
+      "meta": {
+        "doi": "10.1073/pnas.2418418122",
+        "title": "Structural switching dynamically controls the doubly pseudoknotted Rous sarcoma virus–programmed ribosomal frameshifting element",
+        "journal": "Proceedings of the National Academy of Sciences",
+        "published": {
+          "date-parts": [
+            [
+              2025,
+              4,
+              2
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1074/jbc.M111.230375": {
+      "url": "https://api.crossref.org/works/10.1074%2Fjbc.M111.230375",
+      "status": "200",
+      "meta": {
+        "doi": "10.1074/jbc.m111.230375",
+        "title": "Comparison of a PreQ1 Riboswitch Aptamer in Metabolite-bound and Free States with Implications for Gene Regulation",
+        "journal": "Journal of Biological Chemistry",
+        "published": {
+          "date-parts": [
+            [
+              2011,
+              7
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1093/nar/gkaa546": {
+      "url": "https://api.crossref.org/works/10.1093%2Fnar%2Fgkaa546",
+      "status": "200",
+      "meta": {
+        "doi": "10.1093/nar/gkaa546",
+        "title": "Analysis of a preQ1-I riboswitch in effector-free and bound states reveals a metabolite-programmed nucleobase-stacking spine that controls gene regulation",
+        "journal": "Nucleic Acids Research",
+        "published": {
+          "date-parts": [
+            [
+              2020,
+              6,
+              29
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1093/nar/gkag1053": {
+      "url": "https://api.crossref.org/works/10.1093%2Fnar%2Fgkag1053",
+      "status": "200",
+      "meta": {
+        "doi": "10.1093/nar/gkag1053",
+        "title": "Metal-ion coordination drives active-site remodeling for backsplicing in circularly permuted group II introns",
+        "journal": "Nucleic Acids Research",
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              10,
+              24
+            ]
+          ]
+        }
+      },
+      "error": ""
+    },
+    "10.1126/science.1128451": {
+      "url": "https://api.crossref.org/works/10.1126%2Fscience.1128451",
+      "status": "200",
+      "meta": {
+        "doi": "10.1126/science.1128451",
+        "title": "Structure of the Eukaryotic Thiamine Pyrophosphate Riboswitch with Its Regulatory Ligand",
+        "journal": "Science",
+        "published": {
+          "date-parts": [
+            [
+              2006,
+              5,
+              26
+            ]
+          ]
+        }
+      },
+      "error": ""
+    }
+  }
+}
