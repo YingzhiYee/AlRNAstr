@@ -203,7 +203,13 @@ def detail(con: sqlite3.Connection, record_id: str) -> dict | None:
     for ordinal, state in enumerate(data["states"]):
         sequence, dbn, breaks = _display_strings(state)
         display = state.get("secondary_structure") or {}
+        roles = {chain["chain_id"]: chain["role"] for chain in state.get("chains", [])}
         states.append({
+            "residues": [
+                {"chain_id": r["chain_id"], "chain_role": r.get("chain_role") or roles.get(r["chain_id"]),
+                 "ref_pos": r.get("ref_pos")}
+                for r in state.get("residues", [])
+            ],
             "ordinal": ordinal, "state_id": state["state_id"], "state_class": state.get("state_class"),
             "source_type": state["source_type"], "structure_basis": state["structure_basis"],
             "pdb_id": state.get("pdb_id"), "pdb_role": state.get("pdb_role"),

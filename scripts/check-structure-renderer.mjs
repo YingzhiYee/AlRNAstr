@@ -54,6 +54,11 @@ for (const file of files) {
     try {
       const plot = new fornac.FornaContainer("#plot", { applyForce: false, initialSize: [600, 400] });
       plot.addRNA(structure, { sequence });
+      const nodes = [...host.querySelectorAll('circle.node[node_type="nucleotide"]')];
+      const displayed = nodes.map(node => node.parentNode.querySelector("text").firstChild.nodeValue).join("");
+      if (nodes.length !== state.residues.length || displayed !== sequence.replaceAll("&", "")) {
+        throw new Error("Rendered nucleotide order differs from the state residue list");
+      }
       const graph = Object.values(plot.rnas)[0];
       const expected = pairsFromDbn(structure);
       const actual = new Set();

@@ -3,7 +3,7 @@ import {
   API_BASE_URL, Comparison, Publication, QueryFilters, RecordDetail, RecordSummary, StatsResponse,
   downloadUrl, fetchComparison, fetchPublications, fetchRecord, fetchRecords, fetchStats, rawUrl
 } from "./api";
-import { SecondaryStructureViewer } from "./SecondaryStructureViewer";
+import { StructureExplorer } from "./StructureExplorer";
 import "./styles.css";
 import "./structure-layout.css";
 
@@ -111,6 +111,7 @@ function App() {
     setComparisons({});
     Promise.all([fetchRecord(selectedId), fetchComparison(selectedId, "formal"), fetchComparison(selectedId, "extended")]).then(([record, formal, extended]) => {
       if (cancelled) return;
+      setTier(record.metrics.formal.delta === 0 && (extended.delta ?? 0) > 0 ? "extended" : "formal");
       setDetail(record);
       setComparisons({ formal, extended });
       setView("detail");
@@ -287,13 +288,10 @@ function App() {
           </div>
           <section className="identity-box"><h2>RNA identity and transition</h2><dl><div><dt>RNA ID</dt><dd>{detail.rna.rna_id}</dd></div><div><dt>Gene / Rfam</dt><dd>{detail.rna.gene || "N/A"} / {detail.rna.rfam_acc || "N/A"}</dd></div><div><dt>Construct</dt><dd>{label(detail.rna.construct_class)}</dd></div><div><dt>Aliases</dt><dd>{detail.rna.aliases?.join(", ") || "N/A"}</dd></div><div><dt>Mechanism</dt><dd>{label(detail.transition.mechanism_class)}</dd></div><div><dt>Functional effect</dt><dd>{detail.transition.functional_effect || "Not recorded"}</dd></div><div><dt>Causal link</dt><dd>{label(detail.transition.causal_link)}</dd></div><div><dt>Negative control flag</dt><dd>{detail.transition.is_negative_control === null ? "Not recorded" : String(detail.transition.is_negative_control)}</dd></div></dl><details><summary>Reference sequence · {label(detail.seq_kind)}</summary><code>{detail.reference_sequence || "Not recorded"}</code></details></section>
 
-          <section className="detail-section"><div className="section-title"><p className="kicker">01 / Structures</p><h2>Ordered states</h2><p>All states are shown in source order. The comparison uses the first and last states only. Each diagram uses that state's observed residue sequence; chain boundaries are preserved.</p></div>
-            <div className={`states-grid${detail.states.some(state => state.n_nts > 250) ? " large-structures" : ""}`}>{detail.states.map(state => <article className="state-card" key={state.state_id}>
-              <div className="state-card-head"><span className="state-number">0{state.ordinal + 1}</span><div><h3>{label(state.state_class)}</h3><p className="mono">{state.state_id}</p></div></div>
-              <div className="state-facts"><span>{label(state.source_type)}</span><span>{state.n_nts} nt</span><span>{state.chain_count} chain{state.chain_count === 1 ? "" : "s"}</span></div>
-              <SecondaryStructureViewer label={label(state.state_class)} sequence={state.sequence} dotBracket={state.dbn} nNts={state.n_nts} source={state.display_tool || state.display_extraction_method || "DBN"} />
-              <dl className="state-details"><div><dt>PDB</dt><dd>{state.pdb_id ? <a href={`https://www.rcsb.org/structure/${encodeURIComponent(state.pdb_id)}`} target="_blank" rel="noreferrer">{state.pdb_id} ↗</a> : "Not recorded"}</dd></div><div><dt>Basis</dt><dd>{label(state.structure_basis)}</dd></div><div><dt>Method</dt><dd>{state.method || "Not recorded"}</dd></div><div><dt>Resolution</dt><dd>{state.resolution !== null ? `${state.resolution} Å` : "Not recorded"}</dd></div><div><dt>Display pairs</dt><dd>{state.display_pair_count ?? "N/A"} · distinct from adopted comparison pairs</dd></div><div><dt>Review</dt><dd>{label(state.review_status)}</dd></div><div><dt>Construct</dt><dd>{state.construct_note || "Not recorded"}</dd></div></dl>
-            </article>)}</div>
+          <section className="detail-section"><div className="section-title"><p className="kicker">01 / Structures</p><h2>Compare structures</h2><p>Each diagram uses its own state sequence. Linked positions share the same chain role and reference position.</p></div>
+            {activeComparison && <StructureExplorer key={detail.record_id + tier}
+              states={detail.states} comparison={activeComparison} onTier={setTier}
+              metadata={state => (<dl className="state-details"><div><dt>PDB</dt><dd>{state.pdb_id ? <a href={`https://www.rcsb.org/structure/${encodeURIComponent(state.pdb_id)}`} target="_blank" rel="noreferrer">{state.pdb_id} ↗</a> : "Not recorded"}</dd></div><div><dt>Basis</dt><dd>{label(state.structure_basis)}</dd></div><div><dt>Method</dt><dd>{state.method || "Not recorded"}</dd></div><div><dt>Resolution</dt><dd>{state.resolution !== null ? `${state.resolution} Å` : "Not recorded"}</dd></div><div><dt>Display pairs</dt><dd>{state.display_pair_count ?? "N/A"} · distinct from adopted comparison pairs</dd></div><div><dt>Review</dt><dd>{label(state.review_status)}</dd></div><div><dt>Construct</dt><dd>{state.construct_note || "Not recorded"}</dd></div></dl>)} />}
           </section>
 
           <section className="detail-section"><div className="section-title"><p className="kicker">02 / Comparison</p><h2>Base-pair changes</h2><p>Counts use adopted pair annotations and positions mapped in both states. They are distinct from the display DBN pair counts.</p></div>

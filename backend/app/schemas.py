@@ -53,7 +53,14 @@ class StatsResponse(BaseModel):
     featured: list[RecordSummary]
 
 
+class DisplayResidue(BaseModel):
+    chain_id: str
+    chain_role: str | None
+    ref_pos: int | None
+
+
 class StateDisplay(BaseModel):
+    residues: list[DisplayResidue]
     ordinal: int
     state_id: str
     state_class: str | None

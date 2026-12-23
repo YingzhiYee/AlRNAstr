@@ -52,7 +52,14 @@ export interface PaginatedRecords {
   offset: number;
 }
 
+export interface DisplayResidue {
+  chain_id: string;
+  chain_role: string | null;
+  ref_pos: number | null;
+}
+
 export interface StateDisplay {
+  residues: DisplayResidue[];
   ordinal: number;
   state_id: string;
   state_class: string | null;

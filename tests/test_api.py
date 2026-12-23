@@ -34,13 +34,24 @@ def test_every_state_uses_its_own_residue_sequence(client):
         assert response.status_code == 200
         detail = response.json()
         assert detail["provisional"] is True
-        for state in detail["states"]:
+        source = client.get(f"/api/v1/records/{record_id}/raw").json()
+        for state, raw in zip(detail["states"], source["states"], strict=True):
+            assert len(state["residues"]) == state["n_nts"]
+            for point, residue in zip(state["residues"], raw["residues"], strict=True):
+                assert point["chain_id"] == residue["chain_id"]
+                assert point["ref_pos"] == residue.get("ref_pos")
+                assert point["chain_role"] == residue.get("chain_role")
             assert len(state["sequence"].replace("&", "")) == state["n_nts"]
             assert len(state["dbn"].replace("&", "")) == state["n_nts"]
             assert state["sequence"].count("&") == state["chain_count"] - 1
             assert state["dbn"].count("&") == state["chain_count"] - 1
         for tier in ("formal", "extended"):
             comparison = client.get(f"/api/v1/records/{record_id}/compare", params={"tier": tier}).json()
+            for state in (detail["states"][0], detail["states"][-1]):
+                keys = [(r["chain_role"], r["ref_pos"]) for r in state["residues"]]
+                for pair in comparison["gained_pairs"] + comparison["lost_pairs"]:
+                    for end in pair.values():
+                        assert keys.count((end["chain_role"], end["ref_pos"])) == 1
             assert comparison["delta"] == comparison["gained"] + comparison["lost"]
             assert comparison["gained"] == len(comparison["gained_pairs"])
             assert comparison["lost"] == len(comparison["lost_pairs"])
