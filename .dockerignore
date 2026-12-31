@@ -10,3 +10,8 @@ data/legacy
 __pycache__
 .pytest_cache
 *.pyc
+
+local_data/
+RNA_v*_data/
+dist-frozen/
+*.zip

@@ -1,8 +1,12 @@
 # RNA Structural Transitions
 
-A React website and FastAPI API for evidence-linked RNA structural-transition records. The current dataset is a **21-record candidate snapshot** with 42 structure states. It remains provisional pending source review; the interface labels it accordingly.
+A React website and FastAPI API for evidence-linked RNA structural-transition records. The default public dataset is a **21-record candidate snapshot** with 42 structure states. It remains provisional pending source review; the interface labels it accordingly.
 
 The website provides Home, Browse, Publications, Statistics, Download, Help, and stable record detail links. It presents ordered states, PDB or literature sources, supplied secondary-structure diagrams, formal and extended base-pair changes on shared mapped residues, record-level evidence, citations, and original JSON. [API_DESIGN.md](API_DESIGN.md) documents the read-only contract. The former Excel source is retained only at `data/legacy/structure switch.xlsx` for historical comparison.
+
+## Frozen release support
+
+The [frozen release guide](FROZEN_RELEASE.md) covers the separate v1.2.1 viewer, verified data loading, private deployment and reader API. The frozen dataset is distributed separately. The setup below runs the original public candidate.
 
 ## Public candidate preview
 
