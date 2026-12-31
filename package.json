@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/copy-forna.mjs && vite --host 127.0.0.1",
     "build": "node scripts/copy-forna.mjs && tsc --noEmit && vite build",
+    "build:frozen": "node scripts/copy-forna.mjs && tsc --noEmit && vite build --mode frozen",
     "preview": "vite preview --host 127.0.0.1",
     "test:render": "node scripts/check-structure-renderer.mjs"
   },
