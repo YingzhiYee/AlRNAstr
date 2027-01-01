@@ -12,9 +12,9 @@
   margin: 22px 0;
   background: white;
   padding: 20px 22px;
-  border: 1px solid #d7e5df;
+  border: 1px solid var(--t-line,#d7e5df);
   border-radius: 12px;
-  color: #24454a;
+  color: var(--t-ink,#24454a);
   font-size: 12px;
 }
 .alignment header,
@@ -42,7 +42,7 @@
 .alignment-controls,
 .chain-legend,
 .partner-info {
-  color: #56716e;
+  color: var(--t-ink2,#56716e);
   line-height: 1.5;
   font-size: 12px;
 }
@@ -57,25 +57,26 @@
   gap: 4px;
 }
 .alignment-controls button,
-.alignment select,
+.alignment .dropdown,
 .zoom-tools button,
 .fit-all {
   background: #fff;
-  border: 1px solid #ccded8;
+  border: 1px solid var(--t-line,#ccded8);
   border-radius: 6px;
   padding: 5px 9px;
   font:
     600 12px/1.3 system-ui,
     sans-serif;
-  color: #166b61;
+  color: var(--t-accent,#166b61);
 }
 .alignment-controls button:disabled {
   opacity: 0.45;
   cursor: default;
 }
-.alignment select {
-  max-width: 175px;
+.alignment .dropdown {
+  max-width: 190px;
   height: 28px;
+  min-height: 28px;
 }
 .block-track {
   display: flex;
@@ -86,23 +87,23 @@
   flex: 1;
   min-width: 0;
   border: none;
-  background: #e5eeea;
+  background: var(--t-tint2,#e5eeea);
   height: 7px;
   padding: 0;
 }
 .block-track .has-change {
-  background: #8bc2b6;
+  background: var(--t-accent-soft,#8bc2b6);
 }
 .block-track button:is(:hover, [aria-pressed="true"]) {
-  background: #007e71;
+  background: var(--t-accent,#007e71);
 }
 .aligned-row {
   display: flex;
   align-items: flex-start;
   padding: 8px 0;
   margin: 3px 0 9px;
-  background: #f8fbf9;
-  border: 1px solid #e4eee9;
+  background: var(--t-tint,#f8fbf9);
+  border: 1px solid var(--t-line,#e4eee9);
   border-radius: 8px;
   padding-inline: 6px;
   font:
@@ -117,11 +118,11 @@
   font:
     600 11px/21px system-ui,
     sans-serif;
-  color: #426461;
+  color: var(--t-ink2,#426461);
 }
 .align-label small {
   font: 10px/18px monospace;
-  color: #61817b;
+  color: var(--t-ink2,#61817b);
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -138,7 +139,7 @@
 }
 .alignment .base-cell span {
   line-height: 21px;
-  color: var(--ink, #193c42);
+  color: var(--ink, var(--t-ink,#193c42));
   font-size: 14px;
   background: var(--bg, transparent);
 }
@@ -146,11 +147,11 @@
   border-bottom: 2px solid var(--mark, transparent);
 }
 .alignment .gap span {
-  color: #677b7d;
-  background: #e8efee;
+  color: var(--t-ink2,#677b7d);
+  background: var(--t-tint,#e8efee);
 }
 .alignment .base-cell .absent {
-  color: #647676;
+  color: var(--t-ink2,#647676);
 }
 .alignment .base-cell .variant {
   text-decoration: underline 2px #95434d;
@@ -158,7 +159,7 @@
 .alignment
   .base-cell:is(.hovered, :hover, :focus-visible, [aria-pressed="true"])
   span {
-  background: #194e4c;
+  background: var(--t-accent,#194e4c);
   color: white;
 }
 .f-gain {
@@ -211,9 +212,9 @@
   margin-bottom: 5px;
 }
 .explorer .regions button[aria-pressed="true"] {
-  color: #123f3c;
-  background: #e4f3ee;
-  border-color: #188374;
+  color: var(--t-ink,#123f3c);
+  background: var(--t-tint,#e4f3ee);
+  border-color: var(--t-accent,#188374);
 }
 .explorer .regions .fate-legend {
   gap: 4px 8px;
@@ -265,12 +266,12 @@
   font:
     11px/20px system-ui,
     sans-serif;
-  color: #496963;
+  color: var(--t-ink2,#496963);
   margin-bottom: 14px;
 }
 .long-track div {
   height: 8px;
-  background: #e2eee9;
+  background: var(--t-tint2,#e2eee9);
   position: relative;
 }
 .long-track i {
@@ -298,13 +299,13 @@
   appearance: none;
   width: 9px;
   height: 18px;
-  border: 2px solid #126b63;
+  border: 2px solid var(--t-accent,#126b63);
   background: #ffffffe0;
   border-radius: 3px;
 }
 .explorer .residue-bar {
-  background: #f1f6f4;
-  border: 1px solid #dce9e4;
+  background: var(--t-tint,#f1f6f4);
+  border: 1px solid var(--t-line,#dce9e4);
   border-radius: 8px;
 }
 .partner-info {
@@ -314,8 +315,8 @@
 .partner-info button {
   border: 0;
   padding: 2px 6px;
-  color: #11685e;
-  background: #e8f3ed;
+  color: var(--t-accent,#11685e);
+  background: var(--t-tint,#e8f3ed);
   border-radius: 4px;
   margin: 0 2px;
 }
@@ -324,16 +325,16 @@
   position: relative;
   height: clamp(350px, 49vh, 570px);
   background:
-    radial-gradient(#deebe7 0.7px, transparent 0.8px) 0 0/16px 16px,
+    radial-gradient(var(--t-tint2,#deebe7) 0.7px, transparent 0.8px) 0 0/16px 16px,
     #fbfdfc;
-  border: 1px solid #e2ede8;
+  border: 1px solid var(--t-line,#e2ede8);
   border-radius: 9px;
   overflow: hidden;
 }
 .rna-canvas.loading {
   display: grid;
   place-items: center;
-  color: #587470;
+  color: var(--t-ink2,#587470);
 }
 .rna-canvas svg {
   display: block;
@@ -352,27 +353,33 @@
   font:
     600 7px ui-monospace,
     monospace;
-  fill: #17363a;
+  fill: var(--t-deep,#17363a);
   user-select: none;
   pointer-events: none;
 }
+/* 5′/3′ ends and position numbers beside the drawing */
+.rna-canvas .marks { pointer-events: none; }
+.rna-canvas .marks line { stroke: #8b8fb0; }
+.rna-canvas .marks text { font: 600 11px "Inter Variable", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; fill: #4b4f72; stroke: #fff; stroke-linejoin: round; paint-order: stroke; }
+.rna-canvas .marks .mark-end text { font-weight: 800; fill: #17173f; }
 .band {
   stroke: var(--mark);
   opacity: 0.61;
 }
+/* Base pairs are rose lines, apart from the backbone colours: solid, or paler and dashed in a pseudoknot.
+   Noncanonical pairs are not drawn. */
 .bond {
-  stroke: #487786;
+  stroke: var(--t-pink,#db2777);
 }
 .bond.extended {
-  stroke: #986498;
-  stroke-dasharray: 1 3;
+  display: none;
 }
 .bond.pk {
-  stroke: #ad5570;
-  stroke-dasharray: 4 3;
+  stroke: #ee82b8;
+  stroke-dasharray: 5 3.5;
 }
 .bond.active {
-  stroke: #083c3a;
+  stroke: var(--t-ink,#14153a);
 }
 .zoom-tools,
 .fit-all {
@@ -389,7 +396,7 @@
   font:
     600 12px/1.4 system-ui,
     sans-serif;
-  box-shadow: 0 1px 4px #143b3114;
+  box-shadow: 0 1px 4px var(--t-ink,#143b3114);
 }
 .fit-all {
   left: 9px;
@@ -438,12 +445,12 @@
     gap: 3px;
   }
   .alignment-controls button,
-  .alignment-controls select {
+  .alignment-controls .dropdown {
     padding: 5px;
     font-size: 11px;
   }
-  .alignment-controls select {
-    max-width: 142px;
+  .alignment-controls .dropdown {
+    max-width: 150px;
   }
   .alignment h2 {
     font-size: 16px;
@@ -494,13 +501,13 @@
 }
 .alignment summary {
   cursor: pointer;
-  color: #116f66;
+  color: var(--t-accent,#116f66);
   font-weight: 600;
 }
 .full-notation > div {
   margin-top: 10px;
   padding: 10px;
-  background: #f7faf8;
+  background: var(--t-tint,#f7faf8);
   border-radius: 6px;
 }
 .alignment .base-cell.f-reclass span:last-child {
@@ -514,12 +521,12 @@
 
 .compare-panel .comparison-total {
   padding: 18px 22px 10px;
-  color: #567376;
+  color: var(--t-ink2,#567376);
   font-size: 13px;
   line-height: 1.6;
 }
 .comparison-total strong {
-  color: #087e72;
+  color: var(--t-accent,#087e72);
   font-size: 16px;
 }
 .pair-list-grid .tier-changes {
@@ -534,23 +541,23 @@
 }
 .view-picker {
   margin: 20px 0;
-  color: #466468;
+  color: var(--t-ink2,#466468);
   gap: 14px;
   line-height: 1.5;
 }
 .view-picker button {
   background: white;
-  border: 1px solid #bad5cc;
+  border: 1px solid var(--t-line,#bad5cc);
   border-radius: 8px;
   padding: 9px 14px;
   font: inherit;
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
-  color: #087e72;
+  color: var(--t-accent,#087e72);
 }
 .view-picker button[aria-pressed="true"] {
-  background: #087e72;
+  background: var(--t-accent,#087e72);
   color: white;
 }
 .view-picker small,
@@ -562,7 +569,7 @@
 .identity-box p {
   font-size: 14px;
   line-height: 1.7;
-  color: #466468;
+  color: var(--t-ink2,#466468);
 }
 .identity-box summary {
   cursor: pointer;

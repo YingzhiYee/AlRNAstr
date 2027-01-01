@@ -6,7 +6,7 @@ The website provides Home, Browse, Publications, Statistics, Download, Help, and
 
 ## Frozen release support
 
-The [frozen release guide](FROZEN_RELEASE.md) covers the separate v1.2.1 viewer, verified data loading, private deployment and reader API. The frozen dataset is distributed separately. The setup below runs the original public candidate.
+The [frozen release guide](FROZEN_RELEASE.md) covers the separate v1.2.2 viewer, verified data loading, private deployment and reader API. The frozen dataset is distributed separately. The setup below runs the original public candidate.
 
 ## Public candidate preview
 

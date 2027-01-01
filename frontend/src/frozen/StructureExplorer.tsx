@@ -1,8 +1,10 @@
-import { tierName, type Mode } from "./api";
 import { useEffect, useState } from "react";
 import type { StateDisplay, Annotation } from "./api";
 import { SecondaryStructureViewer } from "./SecondaryStructureViewer";
 import "./explorer.css";
+import { sourceName, stateName } from "./text";
+import { SharedScale } from "./rna/sharedScale";
+import { knotted, pairKey } from "./rna/knots";
 
 import { key, useComparison, Legend } from "./rna/comparison";
 const ends = (p: Annotation) =>
@@ -17,7 +19,8 @@ export function Arcs({
   targets?: number[];
   pick?: (indexes: number[]) => void;
 }) {
-  const pairs = state.pairs || [];
+  const pairs = (state.pairs || []).filter((p) => p.is_normal);
+  const dashed = knotted(state.pairs || [], state.dbn);
   const sparse = !state.residues;
   const at = (p: Annotation) =>
     sparse ? [p.ref_pos_a, p.ref_pos_b] : [p.i!, p.j!];
@@ -31,7 +34,7 @@ export function Arcs({
     <svg
       viewBox="0 0 560 208"
       className="arcs"
-      role="img"
+      role="group"
       aria-label="Reported pair arcs"
     >
       <line
@@ -61,9 +64,8 @@ export function Arcs({
           <path
             key={k}
             fill="none"
-            stroke={
-              active ? "#dd632a" : p.tier === "normal" ? "#007a70" : "#8461aa"
-            }
+            stroke={active ? "#17163f" : dashed.has(pairKey(p.i, p.j)) ? "#ee82b8" : "#db2777"}
+            strokeDasharray={dashed.has(pairKey(p.i, p.j)) ? "6 4" : undefined}
             strokeWidth={active ? 3 : 1.65}
             opacity={targets.length && !active ? 0.24 : 0.9}
             d={`M${a},187 C${a},${187 - h} ${b},${187 - h} ${b},187`}
@@ -71,8 +73,8 @@ export function Arcs({
             onClick={() => pick?.([i, j])}
           >
             <title>
-              {ends(p)} · {tierName(p.tier)}
-              {p.is_pseudoknot ? " · pseudoknot" : ""}
+              {ends(p)}
+              {dashed.has(pairKey(p.i, p.j)) ? " · pseudoknot" : ""}
               {p.is_normal && !p.in_main_dbn ? " · omitted from DBN" : ""}
               {p.is_cross_chain ? " · cross-chain" : ""}
             </title>
@@ -102,20 +104,22 @@ function PairList({
   s: StateDisplay;
   choose?: (i: number[]) => void;
 }) {
+  const pairs = s.pairs!.filter((p) => p.is_normal);
+  const dashed = knotted(s.pairs!, s.dbn);
   return (
     <details>
-      <summary>{s.pairs!.length} adopted pairs</summary>
+      <summary>{pairs.length} base pairs</summary>
       <div className="pairlist">
-        {s.pairs!.map((p, i) => (
+        {pairs.map((p, i) => (
           <button
             key={i}
             disabled={!choose || p.i == null || p.j == null}
             onClick={() => choose?.([p.i!, p.j!])}
           >
-            {ends(p)} · {tierName(p.tier)}
+            {ends(p)}
             {p.is_normal && !p.in_main_dbn ? " · omitted from DBN" : ""}
             {p.is_cross_chain ? " · cross-chain" : ""}
-            {p.is_pseudoknot ? " · pseudoknot" : ""}
+            {dashed.has(pairKey(p.i, p.j)) ? " · pseudoknot" : ""}
           </button>
         ))}
       </div>
@@ -124,10 +128,16 @@ function PairList({
 }
 
 export function StructureExplorer({
-  onTier,
   metadata,
+  functionOf,
+  onlyNoncanonical,
+  deltaExt,
+  replay,
 }: {
-  onTier: (t: Mode) => void;
+  replay?: () => void;
+  onlyNoncanonical: boolean;
+  deltaExt: number;
+  functionOf: (n: number) => React.ReactNode;
   metadata: (s: StateDisplay) => React.ReactNode;
 }) {
   const {
@@ -143,6 +153,7 @@ export function StructureExplorer({
     expanded,
   } = useComparison();
   const [wide, setWide] = useState(false);
+  const [listed, setListed] = useState(false);
   useEffect(() => {
     if (!wide) return;
     const old = document.body.style.overflow;
@@ -175,46 +186,98 @@ export function StructureExplorer({
     <section id="structures" className={"explorer" + (wide ? " is-wide" : "")}>
       {comparison && (
         <>
-          {!changes.length && (
-            <p className="warn">
-              No {comparison.mode === "normal" ? "normal" : "adopted"} pair
-              differences in this view. Check the other pair set or the complete
-              molecule for context.
-            </p>
-          )}
-          <div className="explorer-tools">
-            <div className="scope-toggle">
-              {(["normal", "all"] as const).map((t) => (
-                <button
-                  key={t}
-                  aria-pressed={comparison.mode === t}
-                  onClick={() => onTier(t)}
-                >
-                  {t === "normal" ? "Normal pairs" : "All pairs"}
-                </button>
-              ))}
-            </div>
+          <div className="explorer-bar">
             <div className="change-key">
-              <span className="lost">
+              <span className={comparison.unordered ? "side-a" : "lost"}>
                 {comparison.unordered
                   ? lost + " A only"
                   : "− " + lost + " lost"}
               </span>
-              <span className="gained">
+              <span className={comparison.unordered ? "side-b" : "gained"}>
                 {comparison.unordered
                   ? gained + " B only"
                   : "+ " + gained + " gained"}
               </span>
             </div>
-            <div className="step-controls">
+            {shown.length > 0 && (
               <button
+                type="button"
+                className="intervals-toggle"
+                aria-expanded={listed}
+                aria-controls="changed-intervals"
+                onClick={() => setListed(!listed)}
+              >
+                Changed intervals ({shown.length}) <span aria-hidden="true">{listed ? "▴" : "▾"}</span>
+              </button>
+            )}
+            <div className={"focus-readout" + (!focus && !changes.length ? " has-note" : "")} aria-live="polite">
+              {focus ? (
+                <>
+                  <b title="Solid ring: selected site. Dashed ring: its pairing partner.">
+                    {focus.pair != null
+                      ? "Pair " +
+                        (focus.pair + 1) +
+                        " / " +
+                        changes.length +
+                        " · " +
+                        (comparison.unordered
+                          ? changes[focus.pair].type === "lost"
+                            ? "A only"
+                            : "B only"
+                          : changes[focus.pair].type)
+                      : focus.region != null
+                        ? "Interval · " + focus.keys.length + " sites"
+                        : "Selected"}
+                  </b>
+                  {focus.pair != null
+                    ? focus.keys.map((k) => (
+                        <button
+                          key={k}
+                          aria-pressed={focus.keys[0] === k}
+                          onClick={() =>
+                            select({
+                              ...focus,
+                              keys: [k, ...focus.keys.filter((id) => id !== k)],
+                            })
+                          }
+                        >
+                          {k}
+                        </button>
+                      ))
+                    : focus.region != null
+                      ? shown[focus.region].roles.join(" + ") +
+                        " · " +
+                        shown[focus.region].start +
+                        "–" +
+                        shown[focus.region].end
+                      : focus.keys
+                          .filter((k) => !k.startsWith("@"))
+                          .slice(0, 4)
+                          .join(" · ")}
+                </>
+              ) : !changes.length ? (
+                <p className="warn">
+                  {onlyNoncanonical
+                    ? `The two states have the same base pairs here. They differ only in noncanonical pairs (Δext ${deltaExt}), which are not drawn; see Base pairs below.`
+                    : "No base-pair differences in this view. Check the whole molecule for context."}
+                </p>
+              ) : null}
+            </div>
+            <div className="step-controls">
+              {replay && (
+                <button type="button" className="replay" onClick={replay}>
+                  <span aria-hidden="true">▶</span> Replay A → B
+                </button>
+              )}
+              <button
+                className="arrow"
                 aria-label="Previous change"
                 onClick={() => step(-1)}
                 disabled={!changes.length}
               >
                 ←
               </button>
-              <button onClick={() => step(1)} disabled={!changes.length}>
+              <button className="next" onClick={() => step(1)} disabled={!changes.length}>
                 Next change →
               </button>
               <button onClick={clear}>Reset view</button>
@@ -224,90 +287,29 @@ export function StructureExplorer({
             </div>
           </div>
           {shown.length > 0 && (
-            <details className="intervals">
-              <summary>
-                Changed intervals ·{" "}
-                {comparison.mode === "normal" ? "normal pairs" : "all pairs"} (
-                {shown.length})
-              </summary>
-              <div className="regions">
-                {shown.map((r, i) => (
-                  <button
-                    key={i}
-                    aria-pressed={focus?.region === i}
-                    onClick={() =>
-                      focus?.region === i
-                        ? clear()
-                        : select({ region: i, keys: r.keys })
-                    }
-                  >
-                    <b>
-                      {r.roles.join(" + ")} · {r.start}
-                      {r.end !== r.start ? "–" + r.end : ""}
-                    </b>
-                    <Legend fates={r.fates} />
-                  </button>
-                ))}
-              </div>
-            </details>
+            <div className="regions" id="changed-intervals" hidden={!listed}>
+              {shown.map((r, i) => (
+                <button
+                  key={i}
+                  aria-pressed={focus?.region === i}
+                  onClick={() =>
+                    focus?.region === i
+                      ? clear()
+                      : select({ region: i, keys: r.keys })
+                  }
+                >
+                  <b>
+                    {r.roles.join(" + ")} · {r.start}
+                    {r.end !== r.start ? "–" + r.end : ""}
+                  </b>
+                  <Legend fates={r.fates} />
+                </button>
+              ))}
+            </div>
           )}
-          <div className="focus-readout" aria-live="polite">
-            {focus ? (
-              <>
-                <b>
-                  {focus.pair != null
-                    ? "Pair " +
-                      (focus.pair + 1) +
-                      " / " +
-                      changes.length +
-                      " · " +
-                      tierName(changes[focus.pair].tier) +
-                      " · " +
-                      (comparison.unordered
-                        ? changes[focus.pair].type === "lost"
-                          ? "A only"
-                          : "B only"
-                        : changes[focus.pair].type)
-                    : focus.region != null
-                      ? "Interval · " + focus.keys.length + " sites"
-                      : "Selected"}
-                </b>
-                {focus.pair != null
-                  ? focus.keys.map((k) => (
-                      <button
-                        key={k}
-                        aria-pressed={focus.keys[0] === k}
-                        onClick={() =>
-                          select({
-                            ...focus,
-                            keys: [k, ...focus.keys.filter((id) => id !== k)],
-                          })
-                        }
-                      >
-                        {k}
-                      </button>
-                    ))
-                  : focus.region != null
-                    ? shown[focus.region].roles.join(" + ") +
-                      " · " +
-                      shown[focus.region].start +
-                      "–" +
-                      shown[focus.region].end
-                    : focus.keys
-                        .filter((k) => !k.startsWith("@"))
-                        .slice(0, 4)
-                        .join(" · ")}
-                <span>Solid ring · target &nbsp; Dashed ring · partner</span>
-              </>
-            ) : (
-              <>
-                <Legend fates={[...visible.values()]} />
-                <span>Drag to pan · Select a base or interval to zoom</span>
-              </>
-            )}
-          </div>
         </>
       )}
+      <SharedScale>
       <div className="states-grid">
         {maps.map(({ s, index, ids }, n) => {
           const choose = (indices: number[]) =>
@@ -321,28 +323,32 @@ export function StructureExplorer({
             index.has(k) ? [index.get(k)!] : [],
           );
           return (
-            <article className="state-card" key={s.state_id}>
+            <article className={"state-card side-" + (n ? "b" : "a")} key={s.state_id}>
               <div className="state-card-head">
                 <span className="state-number">{n ? "B" : "A"} </span>
                 <div>
-                  <h3>{s.state_class?.replaceAll("_", " ") || s.state_id}</h3>
+                  <h3>
+                    {/* two states can carry the same name, so the heading is spoken with its letter */}
+                    {!stateName(s.state_class, n).startsWith("State ") && <span className="sr-only">State {n ? "B" : "A"}: </span>}
+                    {stateName(s.state_class, n)}
+                  </h3>
                   <p className="mono">
-                    {s.state_id} · {s.pdb_id || s.source_type}
+                    {s.pdb_id || sourceName(s.structure_source)}
                   </p>
                 </div>
                 {s.residues && (
                   <span className="state-size">
-                    {s.n_nts} nt · {s.chain_count}{" "}
-                    {s.chain_count === 1 ? "chain" : "chains"}
+                    {s.n_nts} nt{s.chain_count > 1 && ` · ${s.chain_count} chains`}
                   </span>
                 )}
               </div>
               <div className="state-body">
+                {functionOf(n)}
                 {s.residues && <SecondaryStructureViewer n={n} />}
-                {s.pairs.length ? (
+                {s.pairs.some((p) => p.is_normal) ? (
                   <details className="state-meta" open={!s.residues}>
                     <summary>
-                      Pair arcs · {s.pairs.length} adopted annotations
+                      Pair arcs · {s.pairs.filter((p) => p.is_normal).length} base pairs
                     </summary>
                     <Arcs
                       state={s}
@@ -352,9 +358,7 @@ export function StructureExplorer({
                     <small>
                       {s.residues
                         ? "Display positions"
-                        : "Reported reference positions"}{" "}
-                      · <b className="teal">Normal</b> /{" "}
-                      <b className="purple">Noncanonical</b>
+                        : "Reported reference positions"}
                     </small>
                     <PairList s={s} choose={s.residues ? choose : undefined} />
                   </details>
@@ -368,15 +372,12 @@ export function StructureExplorer({
           );
         })}
       </div>
+      </SharedScale>
       {comparison && (
-        <p className="metric-foot">
-          Colors mark reported pairing{" "}
-          {comparison.unordered
-            ? "differences between A and B"
-            : "changes from A to B"}
-          in the common range. Positions count bases in each state, excluding
-          chain breaks. Missing reports do not establish absence of pairing.
-        </p>
+        <div className="metric-foot">
+          <Legend fates={[...visible.values()]} />
+          <span>Missing reports do not establish absence of pairing.</span>
+        </div>
       )}
     </section>
   );

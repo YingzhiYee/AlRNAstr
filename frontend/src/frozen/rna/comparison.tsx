@@ -65,7 +65,8 @@ export function build(states: StateDisplay[], comparison: Comparison) {
     const index = new Map(ids.map((k, i) => [k, i]));
     const partners = ids.map(() => [] as { id: string; tier: Tier }[]);
     for (const { i, j, tier } of s.pairs ?? []) {
-      if (i == null || j == null || !ids[i] || !ids[j]) continue;
+      // Noncanonical pairs are not drawn, so they are not offered as partners either.
+      if (tier !== "normal" || i == null || j == null || !ids[i] || !ids[j]) continue;
       partners[i].push({ id: ids[j], tier });
       partners[j].push({ id: ids[i], tier });
     }

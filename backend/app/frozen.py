@@ -30,7 +30,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="RNA transitions · REL005", lifespan=lifespan)
+app = FastAPI(title=f"RNA transitions · {RELEASE}", lifespan=lifespan)
 
 
 @app.middleware("http")

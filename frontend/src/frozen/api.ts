@@ -77,6 +77,7 @@ export type Summary = {
   n_shared: number;
   metric_version: string;
   change_metric: string;
+  mechanism_class: string | null;
 };
 export type Paper = {
   cite_id: string;
@@ -164,6 +165,16 @@ export type Stats = {
 >;
 export const api =
   (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "") + "/api/v1/";
+/**
+ * The release gives its descriptive text in Chinese, with the English in a field of the same name ending
+ * in _en. The pages show the English.
+ */
+function english(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(english);
+  if (!value || typeof value !== "object") return value;
+  const source = value as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(source).map(([k, v]) => [k, english(source[k + "_en"] || v)]));
+}
 export async function get<T>(path: string): Promise<T> {
   const response = await fetch(api + path);
   if (!response.ok)
@@ -172,7 +183,7 @@ export async function get<T>(path: string): Promise<T> {
         ? "Record not included in this snapshot."
         : "Unable to load this view. Check filters and dataset version.",
     );
-  return response.json();
+  return english(await response.json()) as T;
 }
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(

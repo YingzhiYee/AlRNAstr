@@ -37,7 +37,7 @@ const root = process.env.REVIEW_URL || "http://127.0.0.1:8016/";
         assert.equal(
           await p
             .locator(
-              ".review-alert + .view-picker + .alignment + .detail-metadata",
+              ".detail-head:has(> .review-alert + .view-picker) + .structures-section + .alignment + .detail-metadata",
             )
             .count(),
           1,
@@ -46,9 +46,15 @@ const root = process.env.REVIEW_URL || "http://127.0.0.1:8016/";
           await p.locator(".evidence-item").count(),
           record.evidence_count,
         );
+        // One segment that shows exactly what the whole molecule shows needs no view buttons.
+        const content = (d) => JSON.stringify({ ...d, segment_index: 0 });
+        const merged =
+          record.segment_total === 1 &&
+          content(detail) === content(await api("records/" + id + "?segment=" + (1 - i)));
         assert.equal(
           await p.locator(".view-picker button").count(),
-          record.segment_total + 1,
+          merged ? 0 : record.segment_total + 1,
+          url,
         );
         assert.deepEqual(
           await p
@@ -71,7 +77,7 @@ const root = process.env.REVIEW_URL || "http://127.0.0.1:8016/";
         for (const mode of ["normal", "all"]) {
           const c = detail.comparisons[mode];
           const button = p
-            .locator(".scope-toggle button")
+            .locator(".tier-tabs button")
             .nth(mode === "normal" ? 0 : 1);
           if ((await button.getAttribute("aria-pressed")) !== "true")
             await button.click();
@@ -131,9 +137,9 @@ const root = process.env.REVIEW_URL || "http://127.0.0.1:8016/";
               }
             }
             return [];
-          }, c.regions);
+          }, detail.comparisons.normal.regions); // the diagrams always show normal pairs
           if (result.length) errors.push([id, i, mode, result]);
-          intervals += c.regions.length;
+          intervals += detail.comparisons.normal.regions.length;
         }
         views++;
         if (views % 10 === 0)

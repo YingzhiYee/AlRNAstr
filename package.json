@@ -11,6 +11,9 @@
     "test:render": "node scripts/check-structure-renderer.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/sora": "^6.0.2",
+    "@paper-design/shaders-react": "0.0.84",
     "fornac": "^1.1.8",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

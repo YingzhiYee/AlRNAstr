@@ -30,7 +30,7 @@
 }
 .scope-toggle {
   padding: 4px;
-  background: #e3ede9;
+  background: var(--t-tint2,#e3ede9);
   border-radius: 9px;
   gap: 2px;
 }
@@ -39,10 +39,10 @@
 .focus-readout button,
 .residue-bar button {
   background: white;
-  color: #225650;
+  color: var(--t-ink,#225650);
   line-height: 1.4;
   font-family: inherit;
-  border: 1px solid #cbded8;
+  border: 1px solid var(--t-line,#cbded8);
   border-radius: 7px;
   padding: 9px 13px;
   font-size: 13px;
@@ -55,14 +55,14 @@
   text-transform: capitalize;
 }
 .scope-toggle button[aria-pressed="true"],
-.step-controls button:nth-child(2),
+.step-controls button.next,
 .focus-readout button[aria-pressed="true"] {
-  background: #116f66;
+  background: var(--t-accent,#116f66);
   color: white;
-  border-color: #116f66;
+  border-color: var(--t-accent,#116f66);
 }
 .explorer button:enabled:hover {
-  box-shadow: inset 0 0 0 1px #388b82;
+  box-shadow: inset 0 0 0 1px var(--t-accent,#388b82);
 }
 .step-controls {
   margin-left: auto;
@@ -95,7 +95,7 @@
 .focus-readout {
   min-height: 51px;
   font-size: 13px;
-  color: #4d6868;
+  color: var(--t-ink2,#4d6868);
   padding: 8px 0;
   margin: 4px 0 8px;
 }
@@ -113,13 +113,13 @@
 .state-size {
   margin-left: auto;
   font-size: 12px;
-  color: #50706c;
+  color: var(--t-ink2,#50706c);
 }
 .residue-bar {
   justify-content: space-between;
   padding: 9px 12px;
   font-size: 12px;
-  color: #476764;
+  color: var(--t-ink2,#476764);
 }
 .residue-bar b {
   color: var(--focus);
@@ -129,7 +129,7 @@
   width: 88px;
   font-size: 12px;
   padding: 6px;
-  border: 1px solid #d1dfd9;
+  border: 1px solid var(--t-line,#d1dfd9);
   border-radius: 5px;
   color: inherit;
   background: white;
@@ -140,7 +140,7 @@
 }
 .seq-wrap {
   display: flex;
-  border-block: 1px solid #dfebe6;
+  border-block: 1px solid var(--t-line,#dfebe6);
   background: white;
   padding: 6px 0 4px;
   font:
@@ -151,12 +151,12 @@
   display: flex;
   flex-direction: column;
   padding: 18px 10px 0;
-  color: #496561;
+  color: var(--t-ink2,#496561);
   font:
     600 11px/24px system-ui,
     sans-serif;
   white-space: nowrap;
-  border-right: 1px solid #e1ebe7;
+  border-right: 1px solid var(--t-line,#e1ebe7);
 }
 .seq-strip {
   position: relative;
@@ -172,7 +172,7 @@
   width: 19px;
   padding: 0;
   font: inherit;
-  color: #263f44;
+  color: var(--t-ink,#263f44);
   background: transparent;
   border: 0;
   border-radius: 4px;
@@ -181,7 +181,7 @@
   display: block;
   height: 18px;
   font: 10px/18px monospace;
-  color: #68847e;
+  color: var(--t-ink3,#68847e);
   text-align: center;
   letter-spacing: -0.5px;
 }
@@ -198,11 +198,11 @@
 }
 .base-cell[aria-pressed="true"] span {
   background: #ffe577;
-  color: #263835;
+  color: var(--t-ink,#263835);
   font-weight: bold;
 }
 .base-cell.partner-base {
-  outline: 2px dashed #637d78;
+  outline: 2px dashed var(--t-accent,#637d78);
   outline-offset: -1px;
 }
 .break-before {
@@ -214,13 +214,13 @@
   position: absolute;
   left: -17px;
   top: 18px;
-  color: #758780;
+  color: var(--t-ink3,#758780);
   pointer-events: none;
 }
 .overview-track {
   height: 5px;
   position: relative;
-  background: #e6efeb;
+  background: var(--t-tint2,#e6efeb);
   margin: 12px 13px 5px;
 }
 .overview-track i {
@@ -271,11 +271,11 @@
   stroke-opacity: 1;
 }
 .forna-canvas g[data-base].partner-base circle.outline_node {
-  stroke: #374e52;
+  stroke: var(--t-accent,#374e52);
   stroke-dasharray: 3 2;
 }
 .forna-canvas g[data-base]:hover circle.node {
-  stroke: #152929 !important;
+  stroke: var(--t-ink,#152929) !important;
   stroke-width: 2px;
 }
 .diagram-warning {
@@ -310,7 +310,7 @@
 }
 .explorer .state-meta {
   font-size: 12px;
-  color: #39615d;
+  color: var(--t-ink2,#39615d);
   margin: 14px 2px 1px;
 }
 .explorer .state-meta summary {
@@ -328,7 +328,7 @@
   z-index: 2;
 }
 .overview-track:focus-within {
-  outline: 2px solid #126d66;
+  outline: 2px solid var(--t-accent,#126d66);
   outline-offset: 3px;
 }
 .explorer .forna-canvas text.node-label {
@@ -337,7 +337,7 @@
 }
 .explorer .forna-canvas text[label_type="label"] {
   font-size: 7px;
-  fill: #5c706f;
+  fill: var(--t-accent,#5c706f);
 }
 .explorer
   .forna-canvas
@@ -432,14 +432,14 @@
 .explorer .state-card > p {
   font-size: 12px;
   line-height: 1.6;
-  color: #4d6868;
+  color: var(--t-ink2,#4d6868);
 }
 .explorer .intervals {
   margin: 12px 0 0;
 }
 .explorer summary {
   cursor: pointer;
-  color: #116f66;
+  color: var(--t-accent,#116f66);
   font-weight: 600;
 }
 .explorer .regions,
@@ -454,14 +454,14 @@
 .explorer .regions button,
 .explorer .pairlist button {
   font: 12px monospace;
-  color: #225650;
+  color: var(--t-ink,#225650);
   background: white;
-  border: 1px solid #cbded8;
+  border: 1px solid var(--t-line,#cbded8);
   border-radius: 6px;
   padding: 6px 9px;
 }
 .explorer .regions [aria-pressed="true"] {
-  background: #116f66;
+  background: var(--t-accent,#116f66);
   color: white;
 }
 .explorer .warn {
@@ -486,7 +486,7 @@
   opacity: 1;
 }
 .explorer .teal {
-  color: #007a70;
+  color: var(--t-accent,#007a70);
 }
 .explorer .purple {
   color: #8461aa;
