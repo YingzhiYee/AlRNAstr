@@ -1575,7 +1575,7 @@ function App() {
           <a href={`${API_BASE_URL}/docs`} target="_blank" rel="noreferrer">
             API documentation ↗
           </a>
-          <span>Frozen release · REL005</span>
+          <span>Frozen release · {stats?.release}</span>
         </div>
       </footer>
     </div>

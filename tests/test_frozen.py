@@ -1,4 +1,4 @@
-"""Synthetic regressions always run. Package checks require an external REL005 directory."""
+"""Synthetic regressions always run. Package checks require an external REL006 directory."""
 
 import csv
 import io

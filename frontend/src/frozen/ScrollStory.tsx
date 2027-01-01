@@ -249,7 +249,7 @@ function Captions({
       <article className={cls(2)}>
         <p className="story-eyebrow">Functional consequence</p>
         <h3>{tested ? fc.state_b : "Not tested"}</h3>
-        {tested && fc.summary && <p>{fc.summary}.</p>}
+        {tested && fc.summary && <p>{fc.summary.replace(/\.$/, "")}.</p>}
         {tested && (
           <p className="story-state is-b">
             State B · {b.n_normal_pairs} base pairs

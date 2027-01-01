@@ -23,6 +23,11 @@ const SOURCES: Record<string, string> = {
   探针推断: "Probing inference",
   纯计算: "Computational",
   来源未证: "Unverified source",
+  // the wording of structure_source_en, shown with the names used by the filters
+  "experimental structure": "Experimental structure",
+  "probe-inferred": "Probing inference",
+  "purely computational": "Computational",
+  "source unverified": "Unverified source",
 };
 export const sourceName = (value: string | null | undefined) =>
   value ? (SOURCES[value] ?? value) : "—";

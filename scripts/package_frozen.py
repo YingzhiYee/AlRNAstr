@@ -1,4 +1,4 @@
-"""Build an uploadable, verified REL005 artifact outside the Git tree."""
+"""Build an uploadable, verified REL006 artifact outside the Git tree."""
 
 import argparse
 import hashlib

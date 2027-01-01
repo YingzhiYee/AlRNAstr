@@ -1,4 +1,4 @@
-"""Read-only REL005 package. One transition is one observation, even with many windows."""
+"""Read-only REL006 package. One transition is one observation, even with many windows."""
 
 import hashlib
 import json
@@ -7,12 +7,12 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
 
-VERSION = "v1.2.1"
-RELEASE = "REL005"
+VERSION = "v1.2.2"
+RELEASE = "REL006"
 # Pin the archive and the ordered hashes of summary, molecule and segment files.
 # The db_sha256 in projections identifies the pre-cleaning source, not this archive.
-SQLITE_SHA = "a409fd323ab4d4705877854b020f8e894bebc9a8069b348cf3cfdb845acca358"
-PROJECTIONS_SHA = "63163f541151cb69a1f7afe8dd7694abc4fbb229444633ba893b00078f5326f6"
+SQLITE_SHA = "1e5732d9fb4f9e2db6760611a9db9d4fb2d3c52de0eb1398f2f88dc31cdcc683"
+PROJECTIONS_SHA = "2ae88fee3a237353a8f1b0e85897ce5695960311174a2a6c7219a6fe206dc08e"
 SIDES = ("state_a", "state_b")
 
 
@@ -138,11 +138,11 @@ def state_view(data, meta, common):
     return dict(
         **fields(
             meta,
-            "state_id pdb_id method resolution state_class source_type structure_basis",
+            "state_id pdb_id method method_en resolution state_class source_type structure_basis",
         ),
         **fields(
             data,
-            "sequence dbn structure_source n_normal_pairs n_dbn_dropped_pairs n_dbn_pairs",
+            "sequence dbn structure_source structure_source_en n_normal_pairs n_dbn_dropped_pairs n_dbn_pairs",
         ),
         n_nts=len(seq),
         chain_count=len({r for r, _ in coords}),
@@ -381,7 +381,7 @@ class Catalog:
         evidence = [
             fields(
                 e,
-                "ev_id ev_type state_id level strength function_strength description figures page_ref locator cite_id source_class",
+                "ev_id ev_type state_id level strength function_strength description description_en figures figures_en page_ref locator locator_en cite_id source_class",
             )
             for e in m["evidence"]
         ]
@@ -413,7 +413,7 @@ class Catalog:
             **fields(m, "segments profile function_change citations comparable_range"),
             evidence=evidence,
             aliases=aliases,
-            **fields(r, "gene rfam_acc"),
+            **fields(r, "gene gene_en rfam_acc"),
             state_sources=sources,
         )
         self.search[tid] = " ".join(

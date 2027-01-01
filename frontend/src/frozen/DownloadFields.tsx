@@ -56,7 +56,8 @@ export function DownloadFields() {
         <p>
           The CSV and JSON summaries share these fields. A record JSON adds both states with sequences, dot-bracket
           strings and pairs, the comparisons, function, evidence and citations. Its pair lists include noncanonical
-          pairs, flagged with is_normal = false.
+          pairs, flagged with is_normal = false. Descriptive fields are in Chinese, each with its English in a field
+          ending in _en.
         </p>
       </div>
       {GROUPS.map(([name, fields], i) => (

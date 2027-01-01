@@ -166,25 +166,14 @@ export type Stats = {
 export const api =
   (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "") + "/api/v1/";
 /**
- * The release stores descriptive text in Chinese. translations/en.json, when present, replaces those strings
- * for display; the build ships it as an asset. Without the file the original text is shown.
+ * The release gives its descriptive text in Chinese, with the English in a field of the same name ending
+ * in _en. The pages show the English.
  */
-const [table] = Object.values(
-  import.meta.glob<string>("./translations/en.json", { query: "?url", import: "default", eager: true }),
-);
-let english: Promise<Record<string, string>> | undefined;
-const loadEnglish = () =>
-  (english ??= table
-    ? fetch(table)
-        .then((r) => (r.ok ? r.json() : {}))
-        .catch(() => ({}))
-    : Promise.resolve({}));
-function translate(value: unknown, table: Record<string, string>): unknown {
-  if (typeof value === "string") return Object.prototype.hasOwnProperty.call(table, value) ? table[value] : value;
-  if (Array.isArray(value)) return value.map((v) => translate(v, table));
-  if (value && typeof value === "object")
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, translate(v, table)]));
-  return value;
+function english(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(english);
+  if (!value || typeof value !== "object") return value;
+  const source = value as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(source).map(([k, v]) => [k, english(source[k + "_en"] || v)]));
 }
 export async function get<T>(path: string): Promise<T> {
   const response = await fetch(api + path);
@@ -194,7 +183,7 @@ export async function get<T>(path: string): Promise<T> {
         ? "Record not included in this snapshot."
         : "Unable to load this view. Check filters and dataset version.",
     );
-  return translate(await response.json(), await loadEnglish()) as T;
+  return english(await response.json()) as T;
 }
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(

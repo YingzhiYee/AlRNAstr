@@ -139,7 +139,7 @@ export function HelpPage() {
               <li>Pairs are not individually verified. A missing pair is not evidence that two bases never pair.</li>
               <li>Some records compare only the part of the molecule that both states cover.</li>
               <li>A few records differ only in noncanonical pairs, so their Δbp is 0.</li>
-              <li>Descriptions and functional phrases are English translations of the Chinese text in the data package. Downloaded files keep the original text.</li>
+              <li>The data package gives descriptions and functional phrases in Chinese and English, and this site shows the English. A record's JSON download holds both; the English fields end in _en.</li>
             </ul>
           </section>
         </div>
