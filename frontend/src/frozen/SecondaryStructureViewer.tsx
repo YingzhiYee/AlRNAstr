@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { tierName } from "./api";
 import { useComparison, fateLabel } from "./rna/comparison";
 import { arcD, fateRuns } from "./rna/geometry";
+import { marks, numberStep, place, type Numbers } from "./rna/annotations";
 import type { Layout, Point } from "./rna/types";
+import { useSharedScale } from "./rna/sharedScale";
 type Camera = { x: number; y: number; s: number };
-const colors = ["#2877ac", "#855abc", "#198279", "#bb6055", "#577f4c"];
+const colors = ["#4f46e5", "#0f766e", "#8b5cf6", "#b45309", "#475569"];
 const pos = (n: Point) => n.x.toFixed(2) + " " + n.y.toFixed(2);
 const letters: Record<string, string> = {
   G: "#d6e8fa",
@@ -136,8 +137,18 @@ function Diagram({ n, l }: { n: number; l: Layout }) {
   // offer a separate all-sites fit. Single contiguous intervals stay whole.
   const anchor = locked.primary.find((p) => m.ids[p.src] === focus?.keys[0]);
   const separate = anchor && location.s < 0.55 && focus?.pair != null;
+  const shared = useSharedScale();
+  const whole = frame(l, w, h, [], []);
+  // The height that shows the whole drawing at this width, with the same margins as frame().
+  const want = Math.ceil(
+    ((l.bbox.y1 - l.bbox.y0 + 64) * Math.min(2.1, (0.94 * w) / (l.bbox.x1 - l.bbox.x0 + 64))) / 0.94,
+  );
+  useLayoutEffect(() => shared.report(n, whole.s, location.s, want), [n, whole.s, location.s, want]);
   const camera =
-    manual ?? (separate ? frame(l, w, h, [anchor], locked.extra) : location);
+    manual ??
+    (separate
+      ? frame(l, w, h, [anchor], locked.extra)
+      : { ...location, s: Math.min(location.s, shared.view) });
   const { x, y, s } = camera;
   const inView = (p: Point) =>
     Math.abs(p.x - x) * s < w / 2 + 10 && Math.abs(p.y - y) * s < h / 2 + 10;
@@ -179,6 +190,10 @@ function Diagram({ n, l }: { n: number; l: Layout }) {
     return g ? m.ids[Number(g.getAttribute("data-base"))] : "";
   }
   const sparse = l.nodes.length > 1600 && s < 0.32;
+  // position numbers get denser as the picture is zoomed in
+  const numbers: Numbers = useMemo(() => l.nodes.map((p) => m.s.residues[p.src].ref_pos), [l, m]);
+  const step = numberStep(l, s);
+  const labels = useMemo(() => marks(l, numbers, step), [l, numbers, step]);
   return (
     <>
       {m.ids.length > 1600 && (
@@ -208,10 +223,15 @@ function Diagram({ n, l }: { n: number; l: Layout }) {
           </div>
         </div>
       )}
-      <div className="rna-canvas" ref={host}>
+      <div
+        className="rna-canvas"
+        ref={host}
+        style={shared.height ? ({ "--want": shared.height + "px" } as React.CSSProperties) : undefined}
+      >
         <svg
-          role="img"
-          aria-label={m.s.state_id + " secondary structure"}
+          // a group, not an image: the bases inside can be pointed at
+          role="group"
+          aria-label={m.s.state_id + " secondary structure. Use Position and Go, or the sequence view, to pick a base by keyboard."}
           data-mode={l.mode}
           data-scale={s}
           viewBox={[x - w / 2 / s, y - h / 2 / s, w / s, h / s].join(" ")}
@@ -361,6 +381,32 @@ function Diagram({ n, l }: { n: number; l: Layout }) {
               </g>
             );
           })}
+          <g className="marks" aria-hidden="true">
+            {place(labels, l.nodes, { x, y, s, w, h }).map((mark, i) => {
+              // the offsets and sizes are in screen pixels, so the text reads the same at any zoom
+              const from = 7.2 + 1 / s,
+                to = from + (mark.end ? 6 : 5) / s;
+              return (
+                <g key={i} transform={"translate(" + pos(mark.at) + ")"} className={mark.end ? "mark-end" : "mark-number"}>
+                  <line
+                    x1={mark.dx * from}
+                    y1={mark.dy * from}
+                    x2={mark.dx * to}
+                    y2={mark.dy * to}
+                    strokeWidth={1 / s}
+                  />
+                  <text
+                    x={mark.tx / s}
+                    y={mark.ty / s}
+                    textAnchor={mark.anchor}
+                    style={{ fontSize: mark.size / s, strokeWidth: 3 / s }}
+                  >
+                    {mark.text}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
         </svg>
         <div className="zoom-tools">
           <button aria-label="Zoom out" onClick={() => zoom(0.76)}>
@@ -368,7 +414,7 @@ function Diagram({ n, l }: { n: number; l: Layout }) {
           </button>
           <button
             aria-label="Fit this state"
-            onClick={() => move(frame(l, w, h, [], []))}
+            onClick={() => move({ ...whole, s: Math.min(whole.s, shared.whole) })}
           >
             Fit
           </button>
@@ -391,9 +437,8 @@ function Diagram({ n, l }: { n: number; l: Layout }) {
             ● {ch.role}
           </span>
         ))}
-        <span>— Normal</span>
-        <span>··· Noncanonical</span>
-        {l.links.some((p) => p.pk) && <span>╌ Pseudoknot</span>}
+        <span className="legend-pair">Base pair</span>
+        {l.links.some((p) => p.pk) && <span className="legend-pair knot">Pseudoknot</span>}
       </div>
     </>
   );
@@ -417,13 +462,17 @@ export function SecondaryStructureViewer({ n }: { n: number }) {
       set(null);
       worker.terminate();
     };
-    worker.postMessage({ residues: s.residues, pairs: s.pairs });
+    worker.postMessage({ residues: s.residues, pairs: s.pairs, dbn: s.dbn });
     return () => worker.terminate();
   }, [s]);
   const k = hover || focus?.keys[0] || "",
     i = m.index.get(k),
     r = i == null ? null : s.residues[i];
   const selected = i != null && r;
+  // positions are the reference numbers of the whole molecule, also while a segment is shown
+  const numbered = s.residues.flatMap((p) => (p.ref_pos == null ? [] : [p.ref_pos]));
+  const first = numbered.length ? Math.min(...numbered) : 1,
+    last = numbered.length ? Math.max(...numbered) : s.n_nts;
   return (
     <div className="structure-panel">
       <div className="residue-bar">
@@ -432,10 +481,10 @@ export function SecondaryStructureViewer({ n }: { n: number }) {
             <>
               <b>
                 {r.parent_base}
-                {i + 1}
+                {r.ref_pos ?? ""}
               </b>{" "}
-              · {r.chain_id} ·{" "}
-              {r.ref_pos == null ? "unmapped" : r.chain_role + ":" + r.ref_pos}
+              · chain {r.chain_id} ·{" "}
+              {r.ref_pos == null ? "unmapped, residue " + (i + 1) + " of this view" : r.chain_role}
               {r.comparison_excluded && " · Excluded from comparison"}
               {fate.has(k)
                 ? " · " + fateLabel(fate.get(k)!, comparison?.unordered)
@@ -444,26 +493,36 @@ export function SecondaryStructureViewer({ n }: { n: number }) {
           ) : k ? (
             "No unique match"
           ) : (
-            "Positions 1–" + s.n_nts
+            "Positions " + first + "–" + last
           )}
         </span>
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            const id = m.ids[Number(jump) - 1];
-            if (id) select({ keys: [id] });
-            setJump("");
+            const keys = m.ids.filter((_, k) => s.residues[k].ref_pos === Number(jump));
+            if (keys.length) {
+              select({ keys });
+              setJump("");
+              return;
+            }
+            // a gap in a segment can hold a position inside the range: say so instead of doing nothing
+            const field = e.currentTarget.querySelector("input")!;
+            field.setCustomValidity("Position " + jump + " is not in this view");
+            field.reportValidity();
           }}
         >
           <input
             type="number"
             aria-label={"Position in " + s.state_id}
             placeholder="Position"
-            min={1}
-            max={s.n_nts}
+            min={first}
+            max={last}
             required
             value={jump}
-            onChange={(e) => setJump(e.target.value)}
+            onChange={(e) => {
+              e.target.setCustomValidity("");
+              setJump(e.target.value);
+            }}
           />
           <button>Go</button>
         </form>
@@ -473,15 +532,14 @@ export function SecondaryStructureViewer({ n }: { n: number }) {
           m.partners[i].length ? (
             <>
               Pairs with{" "}
-              {m.partners[i].map(({ id, tier }, j) => {
+              {m.partners[i].map(({ id }, j) => {
                 const ix = m.index.get(id)!,
                   p = s.residues[ix];
                 return (
                   <button key={j} onClick={() => select({ keys: [id] })}>
                     {p.ref_pos == null
                       ? "#" + (ix + 1)
-                      : p.chain_role + ":" + p.ref_pos}{" "}
-                    · {tierName(tier)}
+                      : p.chain_role + ":" + p.ref_pos}
                   </button>
                 );
               })}
@@ -489,9 +547,7 @@ export function SecondaryStructureViewer({ n }: { n: number }) {
           ) : (
             "No reported partner"
           )
-        ) : (
-          "Select a base to inspect its partners."
-        )}
+        ) : null}
       </div>
       {l ? (
         <Diagram n={n} l={l} />

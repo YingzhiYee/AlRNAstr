@@ -77,6 +77,7 @@ export type Summary = {
   n_shared: number;
   metric_version: string;
   change_metric: string;
+  mechanism_class: string | null;
 };
 export type Paper = {
   cite_id: string;
@@ -164,6 +165,27 @@ export type Stats = {
 >;
 export const api =
   (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "") + "/api/v1/";
+/**
+ * The release stores descriptive text in Chinese. translations/en.json, when present, replaces those strings
+ * for display; the build ships it as an asset. Without the file the original text is shown.
+ */
+const [table] = Object.values(
+  import.meta.glob<string>("./translations/en.json", { query: "?url", import: "default", eager: true }),
+);
+let english: Promise<Record<string, string>> | undefined;
+const loadEnglish = () =>
+  (english ??= table
+    ? fetch(table)
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({}))
+    : Promise.resolve({}));
+function translate(value: unknown, table: Record<string, string>): unknown {
+  if (typeof value === "string") return Object.prototype.hasOwnProperty.call(table, value) ? table[value] : value;
+  if (Array.isArray(value)) return value.map((v) => translate(v, table));
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, translate(v, table)]));
+  return value;
+}
 export async function get<T>(path: string): Promise<T> {
   const response = await fetch(api + path);
   if (!response.ok)
@@ -172,7 +194,7 @@ export async function get<T>(path: string): Promise<T> {
         ? "Record not included in this snapshot."
         : "Unable to load this view. Check filters and dataset version.",
     );
-  return response.json();
+  return translate(await response.json(), await loadEnglish()) as T;
 }
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(

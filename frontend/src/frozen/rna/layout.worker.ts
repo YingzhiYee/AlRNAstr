@@ -1,5 +1,6 @@
 import "./rna2d.js";
 import "./layout.js";
+import { knotted, pairKey } from "./knots";
 import type { StateDisplay } from "../api";
 import type { Layout } from "./types";
 const engine = (
@@ -37,6 +38,10 @@ self.onmessage = ({ data }: MessageEvent<StateDisplay>) => {
       l.nodes.some((p) => !Number.isFinite(p.x + p.y))
     )
       throw Error("Incomplete coordinates");
+    // which lines are dashed is a display rule; it does not move any residue
+    const dashed = knotted(data.pairs, data.dbn);
+    for (const link of l.links)
+      link.pk = link.tier === "formal" && dashed.has(pairKey(l.nodes[link.a].src, l.nodes[link.b].src));
     self.postMessage(l);
   } catch {
     self.postMessage(null);

@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   API_BASE_URL,
   Mode,
@@ -19,10 +19,32 @@ import { Alignment } from "./rna/Alignment";
 import "../styles.css";
 import "../structure-layout.css";
 import "./rna/view.css";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/sora";
+import "./theme.css";
+import { Logo } from "./brand/Logo";
+import { HeroStage } from "./HeroStage";
+import { useMotion } from "./motion";
+import { joinKnown, label, readerText, sourceName, textLang } from "./text";
+import { HeroBackdrop } from "./HeroBackdrop";
+import { StateThumbs } from "./StateThumbs";
+import { Capsule, useCapsule } from "./capsule";
+import { SearchBox } from "./SearchBox";
+import { SectionNav } from "./SectionNav";
+import { FunctionEvidence } from "./FunctionEvidence";
+import { HelpPage } from "./HelpPage";
+import { DownloadFields } from "./DownloadFields";
+import { TransitionIntro } from "./TransitionIntro";
+import { Atlas } from "./Atlas";
+import { RowPreview } from "./RowPreview";
+import { choices, Select } from "./Select";
+import { ScrollStory } from "./ScrollStory";
+import { canMorph, reducedMotion } from "./rna/morph";
 
 type View =
   | "home"
   | "browse"
+  | "atlas"
   | "detail"
   | "publications"
   | "statistics"
@@ -46,6 +68,7 @@ const initialFilters = {
 };
 type SearchForm = typeof initialFilters;
 const pageSize = 20;
+const paperPageSize = 12;
 function filtersFromUrl(): SearchForm {
   const params = new URLSearchParams(window.location.search);
   return Object.fromEntries(
@@ -60,6 +83,7 @@ function viewFromUrl(): View {
   if (params.has("record")) return "detail";
   const view = params.get("view");
   return view === "browse" ||
+    view === "atlas" ||
     view === "publications" ||
     view === "statistics" ||
     view === "download" ||
@@ -75,10 +99,6 @@ function browseUrl(form: SearchForm, offset = 0): string {
   });
   if (offset) params.set("offset", String(offset));
   return `?${params}`;
-}
-
-function label(value: string | null | undefined): string {
-  return value ? value.replaceAll("_", " ") : "Not recorded";
 }
 
 function pairLabel(pair: {
@@ -97,8 +117,28 @@ const scopes = {
   inferred_only: "Function inferred",
   not_tested: "Function not tested",
 } as const;
+const filterNames = {
+  q: "Search",
+  sequence: "Sequence",
+  rna_type: "RNA type",
+  trigger_type: "Trigger",
+  source: "Structure source",
+  system_class: "System class",
+  scope: "Record scope",
+  evidence_basis: "Evidence basis",
+  organism: "Organism",
+} as const;
 function segmentFromUrl() {
   return Number(new URLSearchParams(location.search).get("segment") ?? 1);
+}
+
+/** A single segment can show exactly what the whole molecule shows; then one button is enough. */
+async function singleView(record: RecordDetail, segment: number) {
+  if (record.segment_total !== 1) return false;
+  const other = await fetchRecord(record.record_id, segment ? 0 : 1).catch(() => null);
+  if (!other) return false;
+  const content = (d: RecordDetail) => JSON.stringify({ ...d, segment_index: 0 });
+  return content(record) === content(other);
 }
 function scopeFromUrl() {
   const value = new URLSearchParams(window.location.search).get("scope") ?? "";
@@ -124,16 +164,74 @@ function App() {
     (Publication & { records: string[] })[]
   >([]);
   const [publicationQuery, setPublicationQuery] = useState("");
+  const [paperPage, setPaperPage] = useState(0);
+  const [showFilters, setShowFilters] = useState(false);
   const [records, setRecords] = useState<RecordSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [detail, setDetail] = useState<RecordDetail | null>(null);
   const [segment, setSegment] = useState(segmentFromUrl);
+  const [merged, setMerged] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [maxBp, setMaxBp] = useState(0);
   const [featured, setFeatured] = useState<RecordSummary[]>([]);
   const subset = scopeFromUrl();
+  useMotion();
+
+  // after a change of page the control that was used is gone: put focus back at the top of the new page
+  const lastPage = useRef(view + ":" + selectedId);
+  useEffect(() => {
+    const page = view + ":" + selectedId;
+    if (page === lastPage.current) return;
+    lastPage.current = page;
+    if (document.activeElement === document.body) document.getElementById("content")?.focus({ preventScroll: true });
+  }, [view, selectedId]);
+
+  // each page names itself in the tab, in history and to a screen reader
+  const pageTitle =
+    view === "detail"
+      ? detail && detail.record_id === selectedId
+        ? detail.record_id + " " + detail.name
+        : selectedId
+      : view === "home"
+        ? ""
+        : view[0].toUpperCase() + view.slice(1);
+  useEffect(() => {
+    document.title = (pageTitle ? pageTitle + " · " : "") + "RNA Structural Transitions";
+  }, [pageTitle]);
+  const [navRow, navBox] = useCapsule<HTMLElement>(".active", view);
+  useEffect(() => setPaperPage(0), [publicationQuery, subset]);
   const statsScope = view === "statistics" ? subset : "website";
   const [mode, setMode] = useState<Mode>("normal");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [intro, setIntro] = useState<string | null>(null);
+
+  const [introRun, setIntroRun] = useState(0);
+  const introduced = useRef<string | null>(null);
+
+  // The A to B introduction plays on every visit to a record; switching segment does not repeat it.
+  useEffect(() => {
+    if (selectedId) return;
+    introduced.current = null;
+    setIntro(null);
+  }, [selectedId]);
+  useEffect(() => {
+    if (!detail || introduced.current === detail.record_id) return;
+    introduced.current = detail.record_id;
+    setIntro(!reducedMotion() && canMorph(detail.states) ? detail.record_id : null);
+  }, [detail]);
+  function replayIntro() {
+    setIntro(detail!.record_id);
+    setIntroRun((n) => n + 1);
+    document.getElementById("sec-structures")?.scrollIntoView({ behavior: "smooth" });
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".intro-head button")?.focus({ preventScroll: true }));
+  }
+  function closeIntro() {
+    const inside = !!document.activeElement?.closest(".intro");
+    setIntro(null);
+    if (inside)
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(".explorer button.replay")?.focus({ preventScroll: true }));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -159,6 +257,14 @@ function App() {
       .then((pages) => setFeatured(pages.flatMap(({ items }) => items)))
       .catch((reason: Error) => setError(reason.message));
   }, []);
+
+  useEffect(() => {
+    // The bar beside each Δbp is drawn against the largest value in the release.
+    if (view !== "browse" || maxBp) return;
+    fetchRecords({ sort: "delta_bp", order: "desc", limit: 1 })
+      .then((page) => setMaxBp(page.items[0]?.delta_bp ?? 0))
+      .catch((reason: Error) => setError(reason.message));
+  }, [view]);
 
   useEffect(() => {
     if (view !== "browse") return;
@@ -242,8 +348,10 @@ function App() {
     setDetail(null);
 
     fetchRecord(selectedId, segment)
-      .then((record) => {
+      .then(async (record) => {
+        const single = await singleView(record, segment);
         if (cancelled) return;
+        setMerged(single);
         setDetail(record);
         setMode(
           record.comparisons.normal.display_change_count === 0 &&
@@ -264,8 +372,9 @@ function App() {
     };
   }, [selectedId, segment]);
 
-  function openRecord(id: string) {
-    window.history.pushState(null, "", `?record=${encodeURIComponent(id)}`);
+  // `from` travels with the history entry, so the record's back button can return to the atlas as it was left
+  function openRecord(id: string, from?: { url: string; scroll: number }) {
+    window.history.pushState(from ? { from } : null, "", `?record=${encodeURIComponent(id)}`);
     setSelectedId(id);
     setSegment(segmentFromUrl());
     setView("detail");
@@ -276,6 +385,14 @@ function App() {
     window.history.pushState(null, "", browseUrl(active, offset));
     setSelectedId(null);
     setView("browse");
+  }
+
+  const atlasFrom: { url: string; scroll: number } | undefined = window.history.state?.from;
+  function goBack() {
+    if (!atlasFrom) return goBrowse();
+    window.history.pushState({ atlasScroll: atlasFrom.scroll }, "", atlasFrom.url);
+    setSelectedId(null);
+    setView("atlas");
   }
 
   function goHome() {
@@ -318,6 +435,17 @@ function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function dropFilter(key: keyof typeof filterNames) {
+    const next = { ...active, [key]: "" };
+    setDraft((old) => ({ ...old, [key]: "" }));
+    setActive(next);
+    setOffset(0);
+    window.history.pushState(null, "", browseUrl(next));
+  }
+  const applied = (Object.keys(filterNames) as (keyof typeof filterNames)[]).filter(
+    (key) => active[key],
+  );
+
   function browseCategory(key: keyof SearchForm, value: string) {
     const next = { ...initialFilters, [key]: value };
     setDraft(next);
@@ -331,14 +459,14 @@ function App() {
   function chooseSegment(n: number) {
     if (n === segment) return;
     window.history.pushState(
-      null,
+      window.history.state,
       "",
       "?record=" + encodeURIComponent(selectedId!) + "&segment=" + n,
     );
     setSegment(n);
   }
   const scopeLinks = (
-    <div className="link-row">
+    <div className="link-row scope-links">
       {(Object.keys(scopes) as (keyof typeof scopes)[]).map((scope) => (
         <a
           key={scope}
@@ -354,7 +482,19 @@ function App() {
   const downloadParams: QueryFilters = { ...active };
 
   return (
-    <div className="site-shell">
+    <div className={"site-shell" + (view === "home" ? "" : " is-data")}>
+      <a
+        className="skip-link"
+        href="#content"
+        onClick={(e) => {
+          e.preventDefault();
+          const target = document.getElementById("content")!;
+          target.focus({ preventScroll: true });
+          target.scrollIntoView();
+        }}
+      >
+        Skip to content
+      </a>
       <header className="site-header">
         <div className="header-inner">
           <button
@@ -362,20 +502,24 @@ function App() {
             onClick={goHome}
             aria-label="RNA Structural Transitions home"
           >
-            <span className="mark">
-              R<span>↔</span>
-            </span>
+            <Logo />
             <span>
               RNA Structural
               <br />
               Transitions
             </span>
           </button>
-          <nav aria-label="Primary navigation">
+          <p className="release-banner">
+            <span className="status-dot" />
+            Frozen release · {stats?.snapshot_id} · {stats?.release} · Research access
+          </p>
+          <nav ref={navRow} aria-label="Primary navigation" className={navBox ? "has-capsule" : ""}>
+            {navBox && <Capsule box={navBox} />}
             {(
               [
                 "home",
                 "browse",
+                "atlas",
                 "publications",
                 "statistics",
                 "download",
@@ -385,6 +529,7 @@ function App() {
               <button
                 key={item}
                 className={view === item ? "active" : ""}
+                aria-current={view === item ? "page" : undefined}
                 onClick={() => (item === "browse" ? goBrowse() : goView(item))}
               >
                 {item === "home"
@@ -396,21 +541,19 @@ function App() {
         </div>
       </header>
 
-      <div className="release-banner">
-        <span className="status-dot" /> Frozen release · {stats?.snapshot_id} ·{" "}
-        {stats?.release} · Research access
-      </div>
+      <span id="content" tabIndex={-1} />
 
       {error && (
         <div className="page-notice error" role="alert">
           {error}
         </div>
       )}
-      {loading && <div className="page-notice">Loading records…</div>}
+      {loading && <div className="page-notice" role="status">Loading records…</div>}
 
       {view === "home" && (
-        <>
+        <main>
           <section className="hero">
+            <HeroBackdrop paused={paused} />
             <div className="hero-copy">
               <p className="kicker">
                 An evidence-linked RNA structure resource
@@ -423,10 +566,11 @@ function App() {
               <form className="hero-search" onSubmit={search}>
                 <label htmlFor="home-search">Search transitions</label>
                 <div>
-                  <input
+                  <SearchBox
                     id="home-search"
                     value={draft.q}
-                    onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+                    change={(q) => setDraft({ ...draft, q })}
+                    open={openRecord}
                     placeholder="RNA, ID, PDB, DOI, PMID…"
                   />
                   <button className="button primary">Search</button>
@@ -441,35 +585,12 @@ function App() {
                 </a>
               </div>
             </div>
-            <div
-              className="hero-graphic"
-              aria-label="HIV-1 DIS two-state illustration"
-            >
-              <div className="graphic-label">HIV-1 DIS · STRUCTURE DEMO</div>
-              <div className="graphic-state">
-                <span>01</span>
-                <img
-                  className="dis-art"
-                  src={graphicA}
-                  alt="HIV-1 DIS state A"
-                />
-                <strong>State A</strong>
-              </div>
-              <div className="graphic-arrow">↔</div>
-              <div className="graphic-state">
-                <span>02</span>
-                <img
-                  className="dis-art"
-                  src={graphicB}
-                  alt="HIV-1 DIS state B"
-                />
-                <strong>State B</strong>
-              </div>
-              <div className="graphic-foot">
-                Mapped residues <span>·</span> Base-pair changes <span>·</span>{" "}
-                Evidence
-              </div>
-            </div>
+            <HeroStage open={openRecord} paused={paused} />
+            {!reducedMotion() && (
+              <button type="button" className="motion-toggle" onClick={() => setPaused(!paused)}>
+                {paused ? "Play motion" : "Pause motion"}
+              </button>
+            )}
           </section>
 
           <section className="content-section overview-section">
@@ -526,6 +647,8 @@ function App() {
             </div>
           </section>
 
+          <ScrollStory open={openRecord} atlas={() => goView("atlas")} />
+
           <section className="content-section">
             <div className="section-title row">
               <div>
@@ -549,6 +672,7 @@ function App() {
                     {label(record.rna_type)} ·{" "}
                     {record.pdb_ids.join(" / ") || label(record.sources[0])}
                   </span>
+                  <StateThumbs id={record.record_id} />
                   <span className="feature-bottom">
                     Δbp {record.delta_bp} · Δext {record.delta_ext} <b>↗</b>
                   </span>
@@ -561,14 +685,65 @@ function App() {
             <div>
               <p className="kicker">How to read a record</p>
               <h2>Structure, comparison, evidence.</h2>
+              <ol className="steps">
+                {[
+                  [
+                    "Compare two states",
+                    "A record pairs two structural states of one RNA and names what drives the change. Positions share their numbering, so you can follow a base from A to B.",
+                  ],
+                  [
+                    "See what changed",
+                    "Lines are base pairs, dashed where they form a pseudoknot. Coloured bands mark bases that switch partners, gain a pair or lose one. Pick a changed interval and both diagrams zoom to it.",
+                  ],
+                  [
+                    "Check function and evidence",
+                    "Each record says whether a functional difference was tested, inferred or not tested, then lists the evidence and literature behind it.",
+                  ],
+                ].map(([title, body], i) => (
+                  <li className="path-card" key={title}>
+                    <b>{i + 1}</b>
+                    <div>
+                      <h3>{title}</h3>
+                      <p>{body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <button className="button primary" onClick={() => openRecord("TRS000038")}>
+                Try it on an example record
+              </button>
             </div>
-            <p>
-              Diagrams use adopted pairs. Dot-bracket notation shows normal
-              pairs. Reported pairs can also be explored as arcs. Literature
-              evidence and functional status accompany each record.
-            </p>
+            <div
+              className="hero-graphic"
+              aria-label="HIV-1 DIS two-state illustration"
+            >
+              <div className="graphic-label">HIV-1 DIS · STRUCTURE DEMO</div>
+              <div className="graphic-state">
+                <span>01</span>
+                <img
+                  className="dis-art"
+                  src={graphicA}
+                  alt="HIV-1 DIS state A"
+                />
+                <strong>State A</strong>
+              </div>
+              <div className="graphic-arrow" aria-hidden="true">↔</div>
+              <div className="graphic-state">
+                <span>02</span>
+                <img
+                  className="dis-art"
+                  src={graphicB}
+                  alt="HIV-1 DIS state B"
+                />
+                <strong>State B</strong>
+              </div>
+              <div className="graphic-foot">
+                Mapped residues <span>·</span> Base-pair changes <span>·</span>{" "}
+                Evidence
+              </div>
+            </div>
           </section>
-        </>
+        </main>
       )}
 
       {view === "browse" && (
@@ -583,11 +758,13 @@ function App() {
             </p>
           </div>
           <form className="search-form" onSubmit={search}>
+            <div className="search-row">
             <label className="search-main">
               <span>Search</span>
-              <input
+              <SearchBox
                 value={draft.q}
-                onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+                change={(q) => setDraft({ ...draft, q })}
+                open={openRecord}
                 placeholder="e.g. TRS000001, preQ1, 6VUH"
               />
             </label>
@@ -601,155 +778,6 @@ function App() {
                 placeholder="e.g. GGGAG"
               />
             </label>
-            <div className="filter-grid">
-              <label>
-                <span>RNA type</span>
-                <select
-                  value={draft.rna_type}
-                  onChange={(e) =>
-                    setDraft({ ...draft, rna_type: e.target.value })
-                  }
-                >
-                  <option value="">All RNA types</option>
-                  {Object.keys(stats?.rna_type ?? {}).map((v) => (
-                    <option key={v} value={v}>
-                      {label(v)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Trigger</span>
-                <select
-                  value={draft.trigger_type}
-                  onChange={(e) =>
-                    setDraft({ ...draft, trigger_type: e.target.value })
-                  }
-                >
-                  <option value="">All triggers</option>
-                  {Object.keys(stats?.trigger_type ?? {}).map((v) => (
-                    <option key={v} value={v}>
-                      {label(v)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Structure source</span>
-                <select
-                  value={draft.source}
-                  onChange={(e) =>
-                    setDraft({ ...draft, source: e.target.value })
-                  }
-                >
-                  <option value="">All sources</option>
-                  {Object.keys(stats?.sources ?? {}).map((v) => (
-                    <option key={v} value={v}>
-                      {label(v)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>System class</span>
-                <select
-                  name="system_class"
-                  value={draft.system_class}
-                  onChange={(e) =>
-                    setDraft({ ...draft, system_class: e.target.value })
-                  }
-                >
-                  <option value="">All systems</option>
-                  {Object.keys(stats?.system_class ?? {}).map((v) => (
-                    <option key={v} value={v}>
-                      {label(v)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Record scope</span>
-                <select
-                  name="scope"
-                  value={draft.scope}
-                  onChange={(e) =>
-                    setDraft({ ...draft, scope: e.target.value })
-                  }
-                >
-                  <option value="">All records</option>
-                  {Object.entries(scopes)
-                    .slice(1)
-                    .map(([v, name]) => (
-                      <option key={v} value={v}>
-                        {name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                <span>Evidence basis</span>
-                <select
-                  value={draft.evidence_basis}
-                  onChange={(e) =>
-                    setDraft({ ...draft, evidence_basis: e.target.value })
-                  }
-                >
-                  <option value="">All evidence</option>
-                  {Object.keys(stats?.evidence_basis ?? {}).map((v) => (
-                    <option key={v} value={v}>
-                      {label(v)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Organism</span>
-                <select
-                  value={draft.organism}
-                  onChange={(e) =>
-                    setDraft({ ...draft, organism: e.target.value })
-                  }
-                >
-                  <option value="">All organisms</option>
-                  {Object.keys(stats?.organism ?? {}).map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Sort by</span>
-                <select
-                  value={draft.sort}
-                  onChange={(e) => setDraft({ ...draft, sort: e.target.value })}
-                >
-                  {[
-                    ["record_id", "Record ID"],
-                    ["name", "Molecule name"],
-                    ["sequence_length", "Length"],
-                    ["delta_bp", "Normal differences"],
-                    ["delta_ext", "All differences"],
-                  ].map(([v, name]) => (
-                    <option key={v} value={v}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Order</span>
-                <select
-                  value={draft.order}
-                  onChange={(e) =>
-                    setDraft({ ...draft, order: e.target.value })
-                  }
-                >
-                  <option value="asc">Ascending</option>
-                  <option value="desc">Descending</option>
-                </select>
-              </label>
-            </div>
             <div className="form-actions">
               <button className="button primary" type="submit">
                 Apply filters
@@ -762,10 +790,118 @@ function App() {
                 Clear
               </button>
             </div>
+            </div>
+            <details
+              className="filters"
+              open={showFilters}
+              onToggle={(e) => setShowFilters(e.currentTarget.open)}
+            >
+              <summary>
+                Filters and sorting
+                {(() => {
+                  const used = Object.entries(active).filter(
+                    ([key, value]) =>
+                      value && !["q", "sequence", "sort", "order"].includes(key),
+                  ).length;
+                  return used ? <span className="filter-count">{used} applied</span> : null;
+                })()}
+              </summary>
+            <div className="filter-grid">
+              <Select
+                label="RNA type"
+                value={draft.rna_type}
+                onChange={(rna_type) => setDraft({ ...draft, rna_type })}
+                options={choices("All RNA types", stats?.rna_type)}
+              />
+              <Select
+                label="Trigger"
+                value={draft.trigger_type}
+                onChange={(trigger_type) => setDraft({ ...draft, trigger_type })}
+                options={choices("All triggers", stats?.trigger_type)}
+              />
+              <Select
+                label="Structure source"
+                value={draft.source}
+                onChange={(source) => setDraft({ ...draft, source })}
+                options={choices("All sources", stats?.sources)}
+              />
+              <Select
+                label="System class"
+                value={draft.system_class}
+                onChange={(system_class) => setDraft({ ...draft, system_class })}
+                options={choices("All systems", stats?.system_class)}
+              />
+              <Select
+                label="Record scope"
+                value={draft.scope}
+                onChange={(scope) => setDraft({ ...draft, scope })}
+                options={[
+                  { value: "", label: "All records" },
+                  ...Object.entries(scopes)
+                    .slice(1)
+                    .map(([value, name]) => ({ value, label: name })),
+                ]}
+              />
+              <Select
+                label="Evidence basis"
+                value={draft.evidence_basis}
+                onChange={(evidence_basis) => setDraft({ ...draft, evidence_basis })}
+                options={choices("All evidence", stats?.evidence_basis)}
+              />
+              <Select
+                label="Organism"
+                value={draft.organism}
+                onChange={(organism) => setDraft({ ...draft, organism })}
+                options={choices("All organisms", stats?.organism, (v) => v)}
+              />
+              <Select
+                label="Sort by"
+                value={draft.sort}
+                onChange={(sort) => setDraft({ ...draft, sort })}
+                options={[
+                  { value: "record_id", label: "Record ID" },
+                  { value: "name", label: "Molecule name" },
+                  { value: "sequence_length", label: "Length" },
+                  { value: "delta_bp", label: "Normal differences" },
+                  { value: "delta_ext", label: "All differences" },
+                ]}
+              />
+              <Select
+                label="Order"
+                value={draft.order}
+                onChange={(order) => setDraft({ ...draft, order })}
+                options={[
+                  { value: "asc", label: "Ascending" },
+                  { value: "desc", label: "Descending" },
+                ]}
+              />
+            </div>
+            </details>
           </form>
+          {applied.length > 0 && (
+            <div className="chips" aria-label="Applied filters">
+              {applied.map((key) => (
+                <button key={key} type="button" onClick={() => dropFilter(key)}>
+                  <span>{filterNames[key]}</span>
+                  {key === "scope"
+                    ? scopes[active.scope as keyof typeof scopes] ?? active.scope
+                    : key === "q" || key === "sequence" || key === "organism"
+                      ? active[key]
+                      : label(active[key])}
+                  <i aria-hidden="true">×</i>
+                  <em className="sr-only">remove</em>
+                </button>
+              ))}
+              {applied.length > 1 && (
+                <button type="button" className="chips-clear" onClick={clearSearch}>
+                  Clear all
+                </button>
+              )}
+            </div>
+          )}
           <div className="results-head">
             <div>
-              <h2>
+              <h2 aria-live="polite">
                 {total} {total === 1 ? "record" : "records"}
               </h2>
               <span>
@@ -778,48 +914,51 @@ function App() {
               <a href={downloadUrl("json", downloadParams)}>JSON ↧</a>
             </div>
           </div>
+          <RowPreview />
           <div className="table-scroll">
-            <table className="record-table">
-              <thead>
-                <tr>
-                  <th>Record / molecule</th>
-                  <th>Type / length</th>
-                  <th>Trigger</th>
-                  <th>Structure sources</th>
-                  <th>Pair changes</th>
-                  <th>Evidence</th>
+            <table className="record-table" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader">Record / molecule</th>
+                  <th role="columnheader">Type / length</th>
+                  <th role="columnheader">Trigger</th>
+                  <th role="columnheader">Structure sources</th>
+                  <th role="columnheader">Pair changes</th>
+                  <th role="columnheader">Evidence</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {records.map((record) => (
-                  <tr key={record.record_id}>
-                    <td>
+                  <tr role="row" key={record.record_id}>
+                    <td role="cell">
                       <button
                         className="record-link"
+                        data-preview={record.record_id}
                         onClick={() => openRecord(record.record_id)}
                       >
                         <span>{record.record_id}</span>
                         <strong>{record.name}</strong>
-                        <small>
-                          {record.organism || "Organism not recorded"}
-                        </small>
+                        {record.organism && <small>{record.organism}</small>}
                       </button>
                     </td>
-                    <td>
+                    <td role="cell">
                       {label(record.rna_type)}
                       <small className="table-sub">
                         {record.sequence_length ?? "N/A"} nt
                       </small>
                     </td>
-                    <td>{label(record.trigger_type)}</td>
-                    <td>
+                    <td role="cell">{label(record.trigger_type)}</td>
+                    <td role="cell">
                       {record.pdb_ids.length
                         ? record.pdb_ids.join(" / ")
                         : record.sources.map(label).join(", ")}
                     </td>
-                    <td>
+                    <td role="cell">
                       <span className="delta-pill positive">
                         Δbp {record.delta_bp} · Δext {record.delta_ext}
+                      </span>
+                      <span className="delta-bar" title={`Δbp ${record.delta_bp} of at most ${maxBp} in this release`} aria-hidden="true">
+                        <i style={{ width: maxBp && record.delta_bp ? Math.max(3, (100 * record.delta_bp) / maxBp) + "%" : 0 }} />
                       </span>
                       <small className="table-sub">
                         {record.segment_total} segment
@@ -827,10 +966,12 @@ function App() {
                         {record.partial ? " · partial range" : ""}
                       </small>
                     </td>
-                    <td>
-                      {record.evidence_count} entries
+                    <td role="cell">
+                      <span className={"fc-tag is-" + record.fc_status}>
+                        {scopes[record.fc_status as keyof typeof scopes] ?? label(record.fc_status)}
+                      </span>
                       <small className="table-sub">
-                        {label(record.fc_status)}
+                        {record.evidence_count} {record.evidence_count === 1 ? "entry" : "entries"}
                       </small>
                     </td>
                   </tr>
@@ -866,53 +1007,95 @@ function App() {
 
       {view === "detail" && (
         <main className="content-section detail-page">
-          <button className="back-button" onClick={goBrowse}>
-            ← Back to records
-          </button>
+          <SectionNav key={selectedId} back={goBack} to={atlasFrom ? "atlas" : "records"} ready={!!detail} />
           {detail && comparison && (
             <StructureProvider
-              key={detail.record_id + "/" + segment + "/" + mode}
+              key={detail.record_id + "/" + segment}
               states={detail.states}
-              comparison={comparison}
+              comparison={detail.comparisons.normal}
             >
-              <div className="detail-title">
-                <div>
-                  <p className="kicker">
-                    {detail.record_id} · {label(detail.rna_type)}
-                  </p>
-                  <h1>{detail.name}</h1>
-                  <p>{detail.organism || "Organism not recorded"}</p>
+              <div className="detail-head">
+                <div className="detail-title" id="sec-overview">
+                  <div>
+                    <h1 className={detail.name.length > 52 ? "long" : undefined}>{detail.name}</h1>
+                    <p className="record-meta">
+                      <b>{detail.record_id}</b> · {label(detail.rna_type)}
+                      {detail.organism && <> · <i>{detail.organism}</i></>}
+                    </p>
+                  </div>
+                  <div className="detail-actions">
+                    <a
+                      href={
+                        API_BASE_URL +
+                        "/api/v1/records/" +
+                        detail.record_id +
+                        "/download?segment=" +
+                        segment
+                      }
+                    >
+                      JSON ↧
+                    </a>
+                    <a href={downloadUrl("csv", { q: detail.record_id })}>
+                      CSV ↧
+                    </a>
+                  </div>
                 </div>
-                <div className="detail-actions">
-                  <a
-                    href={
-                      API_BASE_URL +
-                      "/api/v1/records/" +
-                      detail.record_id +
-                      "/download?segment=" +
-                      segment
-                    }
+                <p className={"function-line is-" + detail.fc_status}>
+                  <span className="function-status">
+                    {detail.fc_status === "tested"
+                      ? "Function tested"
+                      : detail.fc_status === "inferred_only"
+                        ? "Function inferred"
+                        : "Function not tested"}
+                  </span>
+                  {detail.fc_status !== "not_tested" && detail.fc_change && (
+                    <span className="function-change">B vs A: {label(detail.fc_change)}</span>
+                  )}
+                  <span className="function-summary" lang={textLang(detail.function_change.summary)}>
+                    {detail.function_change.summary}
+                  </span>
+                </p>
+                {/* counts always describe the whole molecule, so say so while a segment is on screen */}
+                <dl className="review-alert">
+                  <div title="Normal base pairs present in exactly one state">
+                    <dt>Δbp{!merged && segment > 0 && ", whole molecule"}</dt>
+                    <dd>{detail.delta_bp}</dd>
+                  </div>
+                  <div title="The same difference over all adopted pairs, noncanonical ones included">
+                    <dt>Δext</dt>
+                    <dd>{detail.delta_ext}</dd>
+                  </div>
+                  <div title={"Δbp divided by the normal pairs found in either state: " + detail.delta_bp_norm.toFixed(4)}>
+                    <dt>Normalized Δbp</dt>
+                    <dd>{detail.delta_bp_norm.toFixed(2)}</dd>
+                  </div>
+                  <div>
+                    <dt>{detail.partial ? "Partial range" : "Compared range"}</dt>
+                    <dd>
+                      {detail.comparable_range.length > 36 ? (
+                        <details className="range-list">
+                          <summary>{detail.comparable_range.split(/[,;]/).length} intervals</summary>{" "}
+                          {detail.comparable_range}
+                        </details>
+                      ) : (
+                        detail.comparable_range
+                      )}
+                    </dd>
+                  </div>
+                  {comparison.unordered && (
+                    <div>
+                      <dt>State order</dt>
+                      <dd>A and B unordered</dd>
+                    </div>
+                  )}
+                </dl>
+                <div className="view-picker" hidden={merged}>
+                  <div
+                    role="group"
+                    aria-label="Structure view"
+                    title="Whole molecule is a full chain projection: a reference position can appear once per chain."
                   >
-                    View JSON ↧
-                  </a>
-                  <a href={downloadUrl("csv", { q: detail.record_id })}>
-                    CSV ↧
-                  </a>
-                </div>
-              </div>
-              <div className="review-alert">
-                <strong>Whole molecule</strong>
-                <span>
-                  Δbp {detail.delta_bp} · Δext {detail.delta_ext} · Normalized
-                  Δbp {detail.delta_bp_norm.toFixed(4)} ·{" "}
-                  {detail.partial ? "Partial comparison" : "Common range"} ·{" "}
-                  {detail.comparable_range}
-                </span>
-              </div>
-              <div className="view-picker">
-                <div role="group" aria-label="Structure view">
-                  {[0, ...detail.segments.map((x) => x.segment_index)].map(
-                    (i) => (
+                    {(merged ? [] : [0, ...detail.segments.map((x) => x.segment_index)]).map((i) => (
                       <button
                         key={i}
                         aria-pressed={segment === i}
@@ -920,19 +1103,85 @@ function App() {
                       >
                         {i ? "Segment " + i : "Whole molecule"}
                       </button>
-                    ),
+                    ))}
+                  </div>
+                  {!merged && segment > 0 && (
+                    <small>
+                      {detail.segments[segment - 1].split_intervals
+                        .map((x) => x.chain_role + " " + x.ref_lo + "–" + x.ref_hi)
+                        .join(" · ")}
+                    </small>
                   )}
                 </div>
-                <small>
-                  {segment
-                    ? detail.segments[segment - 1].split_intervals
-                        .map(
-                          (x) => x.chain_role + " " + x.ref_lo + "–" + x.ref_hi,
-                        )
-                        .join(" · ")
-                    : "Full chain projection · overlapping reference positions can appear once per chain"}
-                </small>
               </div>
+              <section className="detail-section structures-section" id="sec-structures">
+                {intro === detail.record_id && (
+                  <TransitionIntro key={introRun} states={detail.states} done={closeIntro} />
+                )}
+                <h2 className="sr-only">Compare structures</h2>
+                <div inert={intro === detail.record_id}>
+                  <StructureExplorer
+                    replay={canMorph(detail.states) && !reducedMotion() ? replayIntro : undefined}
+                    onlyNoncanonical={
+                      detail.comparisons.normal.display_change_count === 0 &&
+                      detail.comparisons.all.display_change_count > 0
+                    }
+                    deltaExt={detail.delta_ext}
+                    functionOf={(n) =>
+                      detail.fc_status === "not_tested" ? null : (
+                        <p className={"state-function is-" + detail.fc_status}>
+                          <b>
+                            Function{detail.fc_status === "inferred_only" ? " (inferred)" : ""}
+                          </b>
+                          <span lang={textLang(n ? detail.function_change.state_b : detail.function_change.state_a)}>
+                            {n ? detail.function_change.state_b : detail.function_change.state_a}
+                          </span>
+                        </p>
+                      )
+                    }
+                    metadata={(s) => (
+                      <dl className="state-details">
+                        {[
+                          ["State ID", s.state_id],
+                          ["Structure source", sourceName(s.structure_source)],
+                          ["Structure basis", label(s.structure_basis)],
+                          ["PDB", s.pdb_id],
+                          ["Method", s.method],
+                          ["Normal pairs", s.n_normal_pairs],
+                          ["In DBN", s.n_dbn_pairs],
+                          ["Omitted from DBN", s.n_dbn_dropped_pairs],
+                          ["Sequence blocks", s.blocks],
+                        ].map(([name, v]) => (
+                          <div key={name}>
+                            <dt>{name}</dt>
+                            <dd>{v ?? "—"}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  />
+                </div>
+                {detail.boundary.some((p) => p.is_normal) && (
+                  <details className="identity-box">
+                    <summary>
+                      Pairs outside this segment ({detail.boundary.filter((p) => p.is_normal).length})
+                    </summary>
+                    <p>
+                      These pairs have one or both endpoints outside this view.
+                      See the whole molecule for their context.
+                    </p>
+                    <div className="pair-list">
+                      {detail.boundary.filter((p) => p.is_normal).map((p, i) => (
+                        <code key={i}>
+                          {p.ref_role_a}:{p.ref_pos_a} ↔ {p.ref_role_b}:
+                          {p.ref_pos_b} · {p.present_in} · {label(p.scope)}{" "}
+                          {p.partner_segment_ids?.join(", ")}
+                        </code>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </section>
               <Alignment />
               <div className="detail-metadata">
                 <div>
@@ -946,7 +1195,7 @@ function App() {
                   <p>
                     {detail.fc_status === "not_tested"
                       ? "Direction untested"
-                      : label(detail.fc_change)}
+                      : "B vs A: " + label(detail.fc_change)}
                   </p>
                 </div>
                 <div>
@@ -963,100 +1212,10 @@ function App() {
                   <p>{detail.citations.length} recorded citation(s)</p>
                 </div>
               </div>
-              <section className="identity-box">
-                <h2>RNA identity and function</h2>
-                <p>{detail.profile?.summary}</p>
-                <p>{detail.function_change.summary}</p>
-                <dl>
-                  {[
-                    ["RNA ID", detail.rna_id],
-                    [
-                      "Gene / Rfam",
-                      [detail.gene, detail.rfam_acc]
-                        .filter(Boolean)
-                        .join(" / "),
-                    ],
-                    ["Aliases", detail.aliases.join(", ")],
-                    ["State A", detail.function_change.state_a],
-                    ["State B", detail.function_change.state_b],
-                    ["Reported effect", detail.function_change.value],
-                    [
-                      "Function evidence",
-                      detail.function_change.evidence_ids?.join(", "),
-                    ],
-                  ].map(([name, value]) => (
-                    <div key={name}>
-                      <dt>{name}</dt>
-                      <dd>{value || "Not reported"}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <details>
-                  <summary>Biological context</summary>
-                  {[
-                    detail.profile?.biological_role,
-                    detail.profile?.functional_context,
-                    detail.profile?.discovery_background,
-                  ].map((v, i) => v && <p key={i}>{v}</p>)}
-                </details>
-              </section>
-              <section className="detail-section">
+              <FunctionEvidence detail={detail} />
+              <section className="detail-section" id="sec-pairs">
                 <div className="section-title">
-                  <p className="kicker">01 / Structures</p>
-                  <h2>Compare structures</h2>
-                  <p>
-                    Linked positions share a chain role and reference number.{" "}
-                    {comparison.unordered ? "A and B are unordered. " : ""}
-                    Select a changed interval to zoom in on both states.
-                  </p>
-                </div>
-                <StructureExplorer
-                  onTier={setMode}
-                  metadata={(s) => (
-                    <dl className="state-details">
-                      {[
-                        ["Structure source", s.structure_source],
-                        ["Structure basis", label(s.structure_basis)],
-                        ["PDB", s.pdb_id],
-                        ["Method", s.method],
-                        ["Normal pairs", s.n_normal_pairs],
-                        ["In DBN", s.n_dbn_pairs],
-                        ["Omitted from DBN", s.n_dbn_dropped_pairs],
-                        ["Sequence blocks", s.blocks],
-                      ].map(([name, v]) => (
-                        <div key={name}>
-                          <dt>{name}</dt>
-                          <dd>{v ?? "Not recorded"}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                />
-                {detail.boundary.length > 0 && (
-                  <details className="identity-box">
-                    <summary>
-                      Pairs outside this segment ({detail.boundary.length})
-                    </summary>
-                    <p>
-                      These pairs have one or both endpoints outside this view.
-                      See the whole molecule for their context.
-                    </p>
-                    <div className="pair-list">
-                      {detail.boundary.map((p, i) => (
-                        <code key={i}>
-                          {p.ref_role_a}:{p.ref_pos_a} ↔ {p.ref_role_b}:
-                          {p.ref_pos_b} · {p.present_in} · {label(p.scope)} ·{" "}
-                          {p.is_normal ? "Normal" : "Noncanonical"}{" "}
-                          {p.partner_segment_ids?.join(", ")}
-                        </code>
-                      ))}
-                    </div>
-                  </details>
-                )}
-              </section>
-              <section className="detail-section">
-                <div className="section-title">
-                  <p className="kicker">02 / Comparison</p>
+                  <p className="kicker">Comparison</p>
                   <h2>Base-pair changes</h2>
                   <p>
                     Whole molecule · Δbp {detail.delta_bp} normal differences /
@@ -1079,7 +1238,7 @@ function App() {
                   </div>
                   <p className="metric-foot comparison-total">
                     <strong>
-                      {segment ? "Segment " + segment : "Whole molecule"}
+                      {segment && !merged ? "Segment " + segment : "Whole molecule"}
                     </strong>{" "}
                     · {comparison.display_change_count} changed pairs in this
                     view
@@ -1089,15 +1248,17 @@ function App() {
                       [
                         comparison.gained_pairs.length,
                         comparison.unordered ? "B only" : "gained",
+                        comparison.unordered ? "side-b" : "gained",
                       ],
                       [
                         comparison.lost_pairs.length,
                         comparison.unordered ? "A only" : "lost",
+                        comparison.unordered ? "side-a" : "lost",
                       ],
                       [comparison.shared, "shared"],
                       [comparison.display_change_count, "total changed"],
-                    ].map(([v, name]) => (
-                      <div key={name}>
+                    ].map(([v, name, tone]) => (
+                      <div key={name} className={tone as string | undefined}>
                         <strong>{v}</strong>
                         <span>{name}</span>
                       </div>
@@ -1106,7 +1267,7 @@ function App() {
                   <div className="pair-list-grid">
                     {[comparison.gained_pairs, comparison.lost_pairs].map(
                       (pairs, i) => (
-                        <details key={i}>
+                        <details key={i} className={i ? "side-a" : "side-b"}>
                           <summary>
                             {i ? "A only" : "B only"} ({pairs.length})
                           </summary>
@@ -1128,80 +1289,40 @@ function App() {
                   </p>
                 </div>
               </section>
-              <section className="detail-section">
-                <div className="section-title">
-                  <p className="kicker">03 / Sources</p>
-                  <h2>Evidence and literature</h2>
-                  <p>
-                    Function, evidence and citations belong to the original
-                    record.
-                  </p>
-                </div>
-                <div className="evidence-grid">
-                  <div>
-                    <h3>Evidence entries</h3>
-                    {detail.evidence.length === 0 && (
-                      <p>Not recorded; absence is not negative evidence.</p>
-                    )}
-                    {detail.evidence.map((ev) => (
-                      <article className="evidence-item" key={ev.ev_id}>
-                        <span className="mono">
-                          {ev.ev_id} · {ev.state_id || "Record"} ·{" "}
-                          {label(ev.ev_type)} · {label(ev.source_class)}
-                        </span>
-                        <p>{ev.description}</p>
-                        <small>
-                          Level: {label(ev.level)} · Strength:{" "}
-                          {label(ev.strength)} · Function strength:{" "}
-                          {label(ev.function_strength)}
-                        </small>
-                        <small>
-                          Figures: {ev.figures || "N/A"} · Page:{" "}
-                          {ev.page_ref || "N/A"} · Locator:{" "}
-                          {ev.locator || "N/A"}
-                        </small>
-                        <small>Citation: {ev.cite_id || "N/A"}</small>
-                      </article>
-                    ))}
-                  </div>
-                  <div>
-                    <h3>Recorded citations</h3>
-                    {detail.citations.map((citation) => (
-                      <article className="citation-item" key={citation.cite_id}>
-                        <span className="mono">
-                          {citation.cite_id} · {citation.year || "Year pending"}
-                        </span>
-                        <strong>
-                          {citation.title || "Title not recorded"}
-                        </strong>
-                        <span>
-                          {citation.authors || "Authors not recorded"} ·{" "}
-                          {citation.journal || "Journal not recorded"}
-                        </span>
-                        {citation.doi && (
-                          <a
-                            href={`https://doi.org/${encodeURI(citation.doi)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            DOI: {citation.doi} ↗
-                          </a>
-                        )}
-                        {citation.pmid && (
-                          <a
-                            href={`https://pubmed.ncbi.nlm.nih.gov/${citation.pmid}/`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            PMID: {citation.pmid} ↗
-                          </a>
-                        )}
-                      </article>
-                    ))}
-                  </div>
-                </div>
+              <section className="identity-box" id="sec-identity">
+                <h2>RNA identity and function</h2>
+                <p lang={textLang(detail.profile?.summary)}>{readerText(detail.profile?.summary)}</p>
+                <dl>
+                  {[
+                    ["RNA ID", detail.rna_id],
+                    [
+                      "Gene / Rfam",
+                      [detail.gene, detail.rfam_acc].filter(Boolean).join(" / ") || "—",
+                    ],
+                    ["Aliases", detail.aliases.join(", ") || "—"],
+                  ].map(([name, value]) => (
+                    <div key={name}>
+                      <dt>{name}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <details>
+                  <summary>Biological context</summary>
+                  {[
+                    detail.profile?.biological_role,
+                    detail.profile?.functional_context,
+                    detail.profile?.discovery_background,
+                  ].map(
+                    (v, i) =>
+                      v && (
+                        <p key={i} lang={textLang(v)}>
+                          {v}
+                        </p>
+                      ),
+                  )}
+                </details>
               </section>
-
               <section className="provenance-box">
                 <div>
                   <p className="kicker">Record provenance</p>
@@ -1244,14 +1365,15 @@ function App() {
           </label>
           <p>{publications.length} matching publications in this selection</p>
           <div className="publication-list">
-            {publications.map((pub) => (
+            {publications
+              .slice(paperPage * paperPageSize, (paperPage + 1) * paperPageSize)
+              .map((pub) => (
               <article key={pub.cite_id}>
                 <span className="kicker">
-                  {pub.year || "Year not recorded"} ·{" "}
-                  {pub.journal || "Journal not recorded"}
+                  {joinKnown(pub.year ? String(pub.year) : null, pub.journal) || "Publication"}
                 </span>
                 <h2>{pub.title || "Title not recorded"}</h2>
-                <p>{pub.authors || "Authors not recorded"}</p>
+                {pub.authors && <p>{pub.authors}</p>}
                 <div className="link-row">
                   {pub.doi && (
                     <a
@@ -1285,6 +1407,35 @@ function App() {
                 </div>
               </article>
             ))}
+            {publications.length > paperPageSize && (
+              <div className="pagination">
+                <span>
+                  Showing {paperPage * paperPageSize + 1}–
+                  {Math.min((paperPage + 1) * paperPageSize, publications.length)} of{" "}
+                  {publications.length}
+                </span>
+                <div>
+                  <button
+                    disabled={!paperPage}
+                    onClick={() => {
+                      setPaperPage(paperPage - 1);
+                      window.scrollTo({ top: 0 });
+                    }}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    disabled={(paperPage + 1) * paperPageSize >= publications.length}
+                    onClick={() => {
+                      setPaperPage(paperPage + 1);
+                      window.scrollTo({ top: 0 });
+                    }}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
             {!publications.length && !loading && (
               <p className="empty-state">No publications match.</p>
             )}
@@ -1382,7 +1533,7 @@ function App() {
           <div className="download-grid">
             {(["csv", "json"] as const).map((f) => (
               <article key={f}>
-                <h2>Transition summaries</h2>
+                <h2>Transition summaries, {f.toUpperCase()}</h2>
                 <p>
                   One row per molecule, including both pair metrics and
                   functional status.
@@ -1406,53 +1557,14 @@ function App() {
               <a href={API_BASE_URL + "/docs"}>API documentation ↗</a>
             </article>
           </div>
+          <DownloadFields />
         </main>
       )}
-      {view === "help" && (
-        <main className="content-section simple-page help-page">
-          <div className="section-title">
-            <h1>Help</h1>
-          </div>
-          <section>
-            <h2>Search and scope</h2>
-            <p>
-              Search IDs, names, genes and literature. Sequence search matches
-              literal substrings. The same filters apply to downloads across
-              pages.
-            </p>
-          </section>
-          <section>
-            <h2>Read the comparison</h2>
-            <p>
-              Δbp counts normal pairs present in just one state. Δext uses all
-              adopted pairs, including noncanonical pairs. Both endpoints must
-              lie in the common recorded intervals of their chain roles.
-              Normalized Δbp divides Δbp by the union of normal pairs.
-            </p>
-            <p>
-              Normal pairs include AU, GC and GU with cWW or undetermined
-              geometry. Dot-bracket notation represents normal pairs subject to
-              one partner per base. An ampersand separates blocks. A dot can
-              also mark a site outside common coverage. N is an unknown base.
-            </p>
-            <p>
-              Select a base or bracket to inspect both states. Gold marks a
-              partner switch, green marks B only and orange marks A only. The
-              legend counts sites. The comparison table counts pairs. Escape
-              resets the focus.
-            </p>
-          </section>
-          <section>
-            <h2>Interpret the evidence</h2>
-            <p>
-              Separate tested function from inference and untested function. A
-              missing effect size or citation needs source review. A segment
-              inherits evidence from its molecule and is never counted as an
-              additional record.
-            </p>
-          </section>
-        </main>
+      {view === "atlas" && (
+        <Atlas onOpen={(id) => openRecord(id, { url: window.location.search, scroll: window.scrollY })} />
       )}
+
+      {view === "help" && <HelpPage />}
 
       <footer className="site-footer">
         <div>

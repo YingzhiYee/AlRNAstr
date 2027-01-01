@@ -1,3 +1,4 @@
+import { Select } from "../Select";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Legend, useComparison, fateLabel } from "./comparison";
 
@@ -130,18 +131,17 @@ function Track({ maps, caption }: { maps: Maps; caption: string }) {
             >
               ←
             </button>
-            <select
-              aria-label="Sequence range"
-              value={page}
-              onChange={(e) => setStart(Number(e.target.value))}
-            >
-              {blocks.map((b, i) => (
-                <option key={i} value={i} disabled={i > blocks.length - size}>
-                  {b[0].role} · {b[0].pos ?? "–"}–{b[b.length - 1].pos ?? "–"}
-                  {changed[i] ? " •" : ""}
-                </option>
-              ))}
-            </select>
+            <Select
+              name="Sequence range"
+              className="range-field"
+              value={String(page)}
+              onChange={(v) => setStart(Number(v))}
+              options={blocks.map((b, i) => ({
+                value: String(i),
+                disabled: i > blocks.length - size,
+                label: `${b[0].role} · ${b[0].pos ?? "–"}–${b[b.length - 1].pos ?? "–"}${changed[i] ? " •" : ""}`,
+              }))}
+            />
             <button
               onClick={() => setStart(page + size)}
               disabled={page + size >= blocks.length}
@@ -180,7 +180,9 @@ function Track({ maps, caption }: { maps: Maps; caption: string }) {
           <div className="align-label">
             <small>{block[0].role}</small>
             {layout.map((x) => (
-              <span key={x}>{x}</span>
+              <span key={x} className={x.endsWith(" A") ? "side-a" : x.endsWith(" B") ? "side-b" : undefined}>
+                {x}
+              </span>
             ))}
           </div>
           {block.map((c, i) => {
@@ -270,11 +272,12 @@ function Track({ maps, caption }: { maps: Maps; caption: string }) {
   );
 }
 export function Alignment() {
-  const { maps, visible, comparison } = useComparison();
+  const { maps, visible } = useComparison();
   const dropped = maps.reduce((sum, m) => sum + m.s.n_dbn_dropped_pairs, 0);
   return (
     <section
       className="alignment"
+      id="sec-sequence"
       aria-label="Sequence and secondary structure"
     >
       <header>
@@ -283,12 +286,10 @@ export function Alignment() {
       </header>
       <Track caption="" maps={maps} />
       <p>
-        Colors show sites that differ among{" "}
-        {comparison.mode === "normal" ? "normal" : "all adopted"} pairs.
-        Brackets show normal pairs only.{" "}
+        Colors show sites whose base pairs differ.{" "}
         {dropped > 0 && (
           <>
-            The diagrams include {dropped} additional normal pair(s) omitted
+            The diagrams include {dropped} additional base pair(s) omitted
             from the notation.{" "}
           </>
         )}
